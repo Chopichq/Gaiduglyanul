@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кабинет друга — Рецензентская рулетка</title>
+  <style>
+    :root {
+      --bg: #0f0b0a;
+      --card: #1a1412;
+      --card-border: #332520;
+      --text: #fff7ed;
+      --muted: #b69b8d;
+      --accent: #f97316;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #291811 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px; padding: 18px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand h1 { font-size: 20px; }
+    .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .badge { font-size: 12px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(249,115,22,.45); color: var(--accent); background: rgba(249,115,22,.1); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg button { background: #120d0c; border: 1px solid var(--card-border); color: var(--muted); padding: 11px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .seg button.active { color: var(--text); border-color: var(--accent); background: rgba(249,115,22,.16); }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    input, button { font-family: inherit; font-size: 14px; border-radius: 10px; }
+    input { flex: 1; background: #120d0c; border: 1px solid var(--card-border); color: var(--text); padding: 10px 12px; }
+    .btn { border: none; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+    .btn.accent { background: var(--accent); color: #1a0b02; }
+    .btn.ok { background: var(--ok); color: #052e16; }
+    .btn.danger { background: rgba(239,68,68,.15); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    .list { display: grid; gap: 8px; margin-top: 10px; }
+    .item { background: #120d0c; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .item small { color: var(--muted); display: block; margin-top: 2px; }
+    .task-val { font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <div class="brand">
+        <h1>🔥 КАБИНЕТ ДРУГА</h1>
+        <p>Управление своей рулеткой и разбор предложки</p>
+      </div>
+      <span class="badge" id="syncBadge">● Локально</span>
+    </header>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="label">Твой формат</div>
+        <div class="seg">
+          <button id="btnGames" class="active">🎮 Игры</button>
+          <button id="btnWatch">🎬 Контент</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="label">Твоё текущее задание</div>
+        <div class="task-val" id="myTask">Ещё не выпало</div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card wheel-wrap">
+        <canvas id="wheelCanvas" width="320" height="320"></canvas>
+        <button class="btn accent" id="spinBtn" style="width:100%;">🎲 Крутить моё колесо</button>
+      </section>
+
+      <section class="card">
+        <div class="label">Твои варианты (<span id="countItems">0</span>)</div>
+        <form class="row" id="addForm">
+          <input id="newItem" type="text" placeholder="Добавить игру или фильм..." required maxlength="80" />
+          <button class="btn accent" type="submit">Добавить</button>
+        </form>
+        <div class="list" id="itemsList"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="label">Предложка от зрителей (для тебя и общая)</div>
+      <div class="list" id="suggestList"></div>
+    </section>
+  </div>
+
+  <script>
+    const FIREBASE_URL = "";
+    const COLORS = ["#f97316","#fb923c","#f59e0b","#ef4444","#eab308","#ec4899","#a855f7","#22c55e"];
+    const DEFAULT_STATE = {
+      owner: { games: ["Resident Evil 7", "Hollow Knight"], watch: ["Остров проклятых"], task: "" },
+      friend: { games: ["Terraria", "CS2", "Cyberpunk 2077"], watch: ["Пацаны", "Бесславные ублюдки"], task: "" },
+      suggestions: []
+    };
+
+    let state = loadLocal();
+    let currentCat = "games";
+    let angle = 0;
+
+    const syncBadge = document.getElementById("syncBadge");
+    if (FIREBASE_URL) syncBadge.textContent = "● Онлайн (Firebase)";
+
+    function loadLocal() {
+      try { return { ...DEFAULT_STATE, ...JSON.parse(localStorage.getItem("gaid_roulette_state") || "{}") }; }
+      catch { return structuredClone(DEFAULT_STATE); }
+    }
+
+    async function saveAll() {
+      localStorage.setItem("gaid_roulette_state", JSON.stringify(state));
+      if (!FIREBASE_URL) return render();
+      await fetch(`${FIREBASE_URL}/roulette/friend.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.friend)
+      });
+      render();
+    }
+
+    async function fetchState() {
+      if (!FIREBASE_URL) return render();
+      try {
+        const res = await fetch(`${FIREBASE_URL}/roulette.json`);
+        const data = await res.json();
+        if (data) {
+          if (data.friend) state.friend = { games: data.friend.games || [], watch: data.friend.watch || [], task: data.friend.task || "" };
+          state.suggestions = Array.isArray(data.suggestions) ? data.suggestions : Object.values(data.suggestions || {});
+          localStorage.setItem("gaid_roulette_state", JSON.stringify(state));
+        }
+      } catch {}
+      render();
+    }
+
+    function drawWheel(items, rot = 0) {
+      const c = document.getElementById("wheelCanvas"), ctx = c.getContext("2d");
+      const cx = c.width/2, cy = c.height/2, r = 148;
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (!items.length) return;
+      const arc = (Math.PI * 2) / items.length;
+      items.forEach((t, i) => {
+        const a0 = rot + i * arc, a1 = a0 + arc;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1);
+        ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+        ctx.strokeStyle = "#0f0b0a"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + arc/2);
+        ctx.fillStyle = "#0f0b0a"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "right";
+        ctx.fillText(t.length > 18 ? t.slice(0,17)+"…" : t, r - 12, 4);
+        ctx.restore();
+      });
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(cx, 18); ctx.lineTo(cx - 10, 2); ctx.lineTo(cx + 10, 2); ctx.closePath(); ctx.fill();
+    }
+
+    function render() {
+      document.getElementById("myTask").textContent = state.friend.task || "Ещё не выпало";
+      const items = state.friend[currentCat] || [];
+      document.getElementById("countItems").textContent = items.length;
+      document.getElementById("itemsList").innerHTML = items.map((x, i) => `
+        <div class="item">
+          <span>${esc(x)}</span>
+          <button class="btn danger" onclick="delItem(${i})">✕</button>
+        </div>`).join("") || `<div class="item" style="color:var(--muted);">Список пуст</div>`;
+
+      const mine = state.suggestions.filter(s => s && (s.target === "friend" || s.target === "both"));
+      document.getElementById("suggestList").innerHTML = mine.map(s => `
+        <div class="item">
+          <div>
+            <b>${esc(s.title)}</b> (${s.category === "games" ? "🎮 Игра" : "🎬 Контент"})
+            <small>от ${esc(s.author)}${s.note ? " — " + esc(s.note) : ""}</small>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn ok" onclick="acceptSug('${s.id}')">В колесо</button>
+            <button class="btn danger" onclick="delSug('${s.id}')">✕</button>
+          </div>
+        </div>`).join("") || `<div class="item" style="color:var(--muted);">Новых предложек нет</div>`;
+
+      drawWheel(items, angle);
+    }
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+    window.delItem = (i) => { state.friend[currentCat].splice(i, 1); saveAll(); };
+    window.delSug = async (id) => {
+      state.suggestions = state.suggestions.filter(s => s.id !== id);
+      localStorage.setItem("gaid_roulette_state", JSON.stringify(state));
+      if (FIREBASE_URL) await fetch(`${FIREBASE_URL}/roulette/suggestions/${id}.json`, { method: "DELETE" });
+      render();
+    };
+    window.acceptSug = async (id) => {
+      const s = state.suggestions.find(x => x.id === id);
+      if (!s) return;
+      state.friend[s.category].push(s.title);
+      await saveAll();
+      await window.delSug(id);
+    };
+
+    document.getElementById("addForm").onsubmit = (e) => {
+      e.preventDefault();
+      const v = document.getElementById("newItem").value.trim();
+      if (!v) return;
+      state.friend[currentCat].push(v);
+      e.target.reset();
+      saveAll();
+    };
+    document.getElementById("btnGames").onclick = (e) => { currentCat = "games"; e.target.classList.add("active"); document.getElementById("btnWatch").classList.remove("active"); render(); };
+    document.getElementById("btnWatch").onclick = (e) => { currentCat = "watch"; e.target.classList.add("active"); document.getElementById("btnGames").classList.remove("active"); render(); };
+    document.getElementById("spinBtn").onclick = () => {
+      const items = state.friend[currentCat] || [];
+      if (!items.length) return;
+      const pick = Math.floor(Math.random() * items.length);
+      const arc = (Math.PI * 2) / items.length;
+      const target = (Math.PI * 1.5) - (pick * arc + arc / 2);
+      const start = angle, final = target + Math.PI * 8, t0 = performance.now();
+      (function anim(t) {
+        const p = Math.min((t - t0) / 2800, 1), ease = 1 - Math.pow(1 - p, 3);
+        angle = start + (final - start) * ease;
+        drawWheel(items, angle);
+        if (p < 1) requestAnimationFrame(anim);
+        else { state.friend.task = items[pick]; saveAll(); }
+      })(t0);
+    };
+
+    fetchState();
+    if (FIREBASE_URL) setInterval(fetchState, 8000);
+  </script>
+</body>
+</html>
