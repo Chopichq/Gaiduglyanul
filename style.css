@@ -36,3 +36,15 @@ canvas{width:100%;height:100%;display:block}
 .bang{display:inline-block;color:#e0243f;font-size:1.4em;padding:0 3px;animation:bang 1.4s ease-in-out infinite}
 .bang+.bang{animation-delay:.25s;animation-direction:reverse}
 @keyframes bang{50%{transform:rotate(180deg) scale(1.35)}100%{transform:rotate(360deg)}}
+@font-face{font-family:Sovin;src:url(sovin-font.ttf);font-display:swap}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(paper.png?v=5);opacity:0;transition:opacity 1s}
+body.sovin{background-color:#43294f;color:var(--dark)}
+body.sovin::before{opacity:1}
+body.sovin,body.sovin *{font-family:Sovin,Neucha,cursive!important}
+.duet{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center}
+.words{text-align:center;max-width:54ch;margin:auto}
+.words h2,.words p{text-wrap:balance}
+.words a{overflow-wrap:anywhere}
+.buddy{width:clamp(72px,11vw,130px);aspect-ratio:1;border-radius:50%;border:3px solid var(--dark);animation:hop .9s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-22px)}}
+@media(max-width:700px){.duet{grid-template-columns:1fr 1fr;justify-items:center}.words{grid-column:1/-1;grid-row:2}.buddy.left{grid-area:1/1}.buddy.right{grid-area:1/2}}

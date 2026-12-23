@@ -5,7 +5,20 @@
       "chopich": { ".write": "auth.uid === 'UID_SOVIN'" },
       "sovin": { ".write": "auth.uid === 'UID_CHOPICH'" }
     },
-    "state": { ".read": true, ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'" },
+    "state": {
+      ".read": true,
+      "deadline": { ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'" },
+      "swap": {
+        "chopich": {
+          ".write": "auth.uid === 'UID_CHOPICH' && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= (newData.parent().child('sovin').exists() ? newData.parent().child('sovin').val() : 0) && newData.val() <= (newData.parent().child('sovin').exists() ? newData.parent().child('sovin').val() : 0) + 1"
+        },
+        "sovin": {
+          ".write": "auth.uid === 'UID_SOVIN' && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= (newData.parent().child('chopich').exists() ? newData.parent().child('chopich').val() : 0) && newData.val() <= (newData.parent().child('chopich').exists() ? newData.parent().child('chopich').val() : 0) + 1"
+        }
+      }
+    },
     "last": {
       ".read": true,
       "chopich": { ".write": "auth.uid === 'UID_CHOPICH'" },
@@ -20,7 +33,7 @@
       ".read": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'",
       "$id": {
         ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN' || (!data.exists() && newData.exists())",
-        ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && newData.child('to').val().matches(/^(chopich|sovin|both)$/) && newData.child('format').val().matches(/^(game|film|serial|cartoon|video)$/)"
+        ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && newData.child('to').val().matches(/^(chopich|sovin)$/) && newData.child('format').val().matches(/^(game|film|serial|cartoon|video)$/)"
       }
     }
   }

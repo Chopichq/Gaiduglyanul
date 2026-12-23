@@ -27,7 +27,7 @@ const COLORS = {chopich:['#e7668f','#fbe3c4','#8e3f78','#f6a6bd'], sovin:['#e58a
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
-const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg`; i.alt = ''; return i; };
+const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=5`; i.alt = ''; return i; };
 
 /* ---------- данные: Firebase или локальный режим ---------- */
 const data = {wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
@@ -58,12 +58,13 @@ function connect() {
 
 /* ---------- тексты «Закулисья» ---------- */
 const STORY = {
-viewer:`<h2>Добро пожаловать за кулисы</h2>
-<p>Это уголок, где два разных независимых эксперта, Чопич и Совин, задают друг другу домашние задания: пройти игру или посмотреть фильм, сирик, мультик или видос.</p>
-<p>К назначенному дедлайну оба знакомятся с выпавшим и выкладывают рецензии. Потом они меняются ролями: кому доставались игры, теперь получает просмотр, и наоборот.</p>
-<h3>Как предложить свой вариант</h3>
-<ol><li>Откройте вкладку «Сцена» и пролистайте до формы предложки.</li><li>Выберите, кому предлагаете и категорию: игра, фильм, сирик, мультик или видос.</li><li>Напишите точное название (можно с годом) и отправьте.</li></ol>
-<p>Авторы сами решают, что попадёт в колесо. Откровенная отсебятина будет просто игнорироваться.</p>`,
+viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=5" alt="Чопич">
+<div class="words"><h2>Суть какая. Суть такая!</h2>
+<p>Добро пожаловать за кулисы — заходите, устраивайтесь поудобнее. Два очень добрых и честных критика уже собрались здесь, чтобы принимать ваши заявки на самый разный контент.</p>
+<p>Предлагайте всё, что душе угодно. Вдруг именно ваш вариант выиграет в этом аукционе и подарит кому-то из нас незабываемую неделю эрудированного времяпровождения.</p>
+<p>Важно учесть одно: пока один доброволец что-то смотрит, второй обязательно во что-то играет. Со временем мы меняемся ролями и с удовольствием делимся впечатлениями от ваших вариантов.</p>
+<p>Посмотреть рецензии можно вот здесь:<br><a href="https://t.me/+wH1JeVKWQa1hYjUy" target="_blank" rel="noopener">https://t.me/+wH1JeVKWQa1hYjUy</a></p></div>
+<img class="buddy right" src="avatar-sovin.jpg?v=5" alt="Совин"></div>`,
 sovin:`<h2>Важная информация от чопич кью <span class="bang">!</span><span class="bang">!</span></h2>
 <p>Поскольку ты не только независимый критик со своим авторским стилем, но и администратор канала «Гайдуляндия», любезно прошу соблюдать следующие требования. Твоя должность требует немногого.</p>
 <p>Писать рецензии можешь, когда только пожелаешь.</p>
@@ -75,7 +76,9 @@ chopich:`<h2>Памятка Чопичу</h2>
 <p>В рецензии выдели название, вставь ссылку на официальную страницу добавь хэштег категории и <b>#Чопич</b>.</p>`};
 
 /* ---------- сцена ---------- */
-const gamesFor = () => data.state.gamesFor || 'chopich';
+const vote = w => (data.state.swap || {})[w] || 0;
+const round = () => Math.min(vote('chopich'), vote('sovin'));
+const gamesFor = () => { const base = data.state.gamesFor || 'chopich'; return round() % 2 ? OTHER[base] : base; };
 const fmtOf = w => gamesFor() === w ? 'game' : 'film';
 const entries = w => Object.entries((data.wheels[w] || {})[fmtOf(w)] || {});
 const wheels = {};
@@ -94,7 +97,7 @@ function draw(w) {
     const fill = col[n % 4 === 1 && i === n-1 ? 2 : i % 4]; g.fillStyle = fill; g.fill();
     g.save(); g.rotate((i+.5)*seg); g.textAlign = 'right'; g.textBaseline = 'middle';
     g.fillStyle = ['#2f2430','#8e3f78','#b93a2b'].includes(fill) ? '#fff' : '#2a1420';
-    g.font = `800 ${n > 14 ? 20 : 30}px Nunito`;
+    g.font = `800 ${n > 14 ? 20 : 30}px ${focus === 'sovin' ? 'Sovin, Neucha' : 'Nunito'}`;
     const t = items[i] || 'Пока пусто';
     g.fillText(t.length > 18 ? t.slice(0,17) + '…' : t, 325, 0); g.restore();
   }
@@ -182,6 +185,9 @@ function render() {
 function panel() {
   $('#login').hidden = !LIVE || !!user; $('#inboxLogin').hidden = allowed(); $('#inbox').hidden = !allowed(); $('#panel').hidden = !allowed();
   $('#cat').sync();
+  const mine = vote(ME) > round(), theirs = vote(OTHER[ME]) > round();
+  $('#swap').textContent = mine ? 'Ваш голос принят 1/2 (отменить)' : `Поменяться ролями ${theirs ? 1 : 0}/2`;
+  $('#swap').classList.toggle('on', mine || theirs);
   const him = OTHER[ME], all = Object.entries(data.suggestions);
   $('[data-tab=inbox]').textContent = `Предложка (${all.length})`;
   $('#inbox').replaceChildren(list(all.map(([key, v]) => {
@@ -230,7 +236,7 @@ function field(tag, label, options) {
 }
 function buildSuggest() {
   const card = el('div', null, 'card'), row = el('div', null, 'row'), msg = el('p');
-  const to = field('select', 'Кому', [['chopich','Чопичу'],['sovin','Совину'],['both','Обоим']]);
+  const to = field('select', 'Кому', [['chopich','Чопичу'],['sovin','Совину']]);
   const format = field('select', 'Формат', Object.entries(FMT));
   const title = field('input', 'Название игры или фильма'); title.maxLength = 100;
   let sentAt = 0;
@@ -265,10 +271,8 @@ function buildPanel() {
   addCard.append(el('h3', 'Задание для: ' + NAME[him]), row);
   const round = el('div', null, 'card row'), date = field('input', 'Дедлайн'); date.type = 'date';
   date.onchange = () => write('state/deadline', date.value || null);
-  const swap = btn('Поменяться ролями', () => {
-    if (swap.dataset.sure) { write('state/gamesFor', OTHER[gamesFor()]); delete swap.dataset.sure; swap.textContent = 'Поменяться ролями'; }
-    else { swap.dataset.sure = 1; swap.textContent = 'Нажмите ещё раз для смены'; }
-  });
+  const swap = btn('', () => write('state/swap/' + ME, vote(ME) > round() ? round() : round() + 1));
+  swap.id = 'swap';
   round.append(el('b', 'Дедлайн'), date, swap);
   p.append(addCard, round);
   $('#stageTab').append(login, p);
