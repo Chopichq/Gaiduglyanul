@@ -1,6 +1,10 @@
 {
   "rules": {
-    "wheels": { ".read": true, ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'" },
+    "wheels": {
+      ".read": true,
+      "chopich": { ".write": "auth.uid === 'UID_SOVIN'" },
+      "sovin": { ".write": "auth.uid === 'UID_CHOPICH'" }
+    },
     "state": { ".read": true, ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'" },
     "last": {
       ".read": true,
@@ -16,7 +20,7 @@
       ".read": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'",
       "$id": {
         ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN' || (!data.exists() && newData.exists())",
-        ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && newData.child('to').val().matches(/^(chopich|sovin|both)$/) && newData.child('format').val().matches(/^(game|film)$/)"
+        ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && newData.child('to').val().matches(/^(chopich|sovin|both)$/) && newData.child('format').val().matches(/^(game|film|serial|cartoon|video)$/)"
       }
     }
   }

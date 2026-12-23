@@ -1,6 +1,27 @@
 const PAGE = document.body.dataset.page, ME = PAGE === 'viewer' ? null : PAGE;
 const NAME = {chopich:'Чопич', sovin:'Совин'}, OTHER = {chopich:'sovin', sovin:'chopich'};
-const FMT = {game:'Игра', film:'Фильм или видео'};
+const FMT = {game:'Игра', film:'Фильм', serial:'Сирик', cartoon:'Мультик', video:'Видос'};
+const WATCH = ['film','serial','cartoon','video'];
+const bucket = c => c === 'game' ? 'game' : 'film';
+const item = v => typeof v === 'string' ? {title:v} : v;
+const label = v => v.cat && v.cat !== 'game' ? `${v.title} (${FMT[v.cat].toLowerCase()})` : v.title;
+
+/* ---------- звуки ---------- */
+const music = new Audio('spin.mp3?v=4'); music.preload = 'auto';
+let soundOn = true, wanted = false, ac;
+function playSpin() { wanted = true; music.muted = !soundOn; music.currentTime = 0; music.play().catch(() => {}); }
+addEventListener('pointerdown', () => {
+  music.muted = true;
+  music.play().then(() => { if (!wanted) music.pause(); music.muted = !soundOn; }).catch(() => {});
+}, {once:true});
+addEventListener('click', e => {
+  if (!soundOn || !e.target.closest('button,.tg')) return;
+  ac = ac || new AudioContext();
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(300, t + .08);
+  g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .09);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .1);
+});
 const TG = 'https://t.me/+wH1JeVKWQa1hYjUy';
 const COLORS = {chopich:['#e7668f','#fbe3c4','#8e3f78','#f6a6bd'], sovin:['#e58a22','#2f2430','#b93a2b','#f3c552']};
 const $ = s => document.querySelector(s);
@@ -38,22 +59,20 @@ function connect() {
 /* ---------- тексты «Закулисья» ---------- */
 const STORY = {
 viewer:`<h2>Добро пожаловать за кулисы</h2>
-<p>Это уголок, где два разных независимых эксперта, Чопич и Совин, задают друг другу домашние задания: пройти игру или что-то посмотреть.</p>
-<p>К назначенному дедлайну оба знакомятся с выпавшим и выкладывают рецензии. Потом они меняются ролями: кому досталась игра, теперь получает фильм, и наоборот.</p>
+<p>Это уголок, где два разных независимых эксперта, Чопич и Совин, задают друг другу домашние задания: пройти игру или посмотреть фильм, сирик, мультик или видос.</p>
+<p>К назначенному дедлайну оба знакомятся с выпавшим и выкладывают рецензии. Потом они меняются ролями: кому доставались игры, теперь получает просмотр, и наоборот.</p>
 <h3>Как предложить свой вариант</h3>
-<ol><li>Откройте вкладку «Сцена» и пролистайте до формы предложки.</li><li>Выберите, кому предлагаете и что это: игра или фильм.</li><li>Напишите точное название (можно с годом) и отправьте.</li></ol>
+<ol><li>Откройте вкладку «Сцена» и пролистайте до формы предложки.</li><li>Выберите, кому предлагаете и категорию: игра, фильм, сирик, мультик или видос.</li><li>Напишите точное название (можно с годом) и отправьте.</li></ol>
 <p>Авторы сами решают, что попадёт в колесо. Откровенная отсебятина будет просто игнорироваться.</p>`,
-sovin:`<h2>Совин, это лично тебе</h2>
-<p>Мы с тобой два независимых эксперта и задаём друг другу домашку: один проходит игру, другой смотрит фильм или видео. После дедлайна оба выкладывают рецензии и меняются ролями.</p>
-<h3>Правила</h3>
-<ol><li>Добавляй варианты в колесо Чопича под его текущий формат.</li><li>Крути только своё колесо. Что выпало, то и задание.</li><li>Поставь статус: играешь, смотришь или отдыхаешь.</li><li>Успей до дедлайна, потом выложи рецензию.</li><li>Из предложки бери достойное, отсебятину пропускай.</li></ol>
-<h3>Как оформить рецензию в канале</h3>
-<p>Пиши как хочешь, в своём авторском стиле. Для красивого оформления:</p>
-<ol><li>Выдели в тексте нужное слово, например название.</li><li>В меню форматирования Telegram выбери «Ссылка» (на компьютере Ctrl+K).</li><li>Вставь адрес официальной страницы игры или страницы фильма.</li><li>Добавь в пост хэштег <b>#Совин</b>, чтобы твои рецензии легко находились.</li></ol>
-<p>Ты администратор группы, и соблюдение правил очень желанно для качества проекта.</p>`,
+sovin:`<h2>Важная информация от чопич кью <span class="bang">!</span><span class="bang">!</span></h2>
+<p>Поскольку ты не только независимый критик со своим авторским стилем, но и администратор канала «Гайдуляндия», любезно прошу соблюдать следующие требования. Твоя должность требует немногого.</p>
+<p>Писать рецензии можешь, когда только пожелаешь.</p>
+<p>Для добротного оформления и соблюдения порядка в канале в своей рецензии в самом начале выделяй название того, что сейчас посмотрел, и через меню форматирования Telegram помечай его как ссылку. Ссылку оставляй соответствующую, то есть ту, которая ведёт на официальную страницу игры/фильма/сериала.</p>
+<p>В конце рецензии помечай #кино #сирик #мульт #видос #игра в зависимости от выпавшего варианта.</p>
+<p>И хештег #Совин, который будет отличать твоё строгое мнение от моего.</p>`,
 chopich:`<h2>Памятка Чопичу</h2>
 <p>Добавляй задания Совину, крути своё колесо, ставь статус и следи за дедлайном. Когда обе рецензии вышли, нажми «Поменяться ролями».</p>
-<p>В рецензии выдели название, вставь ссылку на официальную страницу и добавь <b>#Чопич</b>.</p>`};
+<p>В рецензии выдели название, вставь ссылку на официальную страницу добавь хэштег категории и <b>#Чопич</b>.</p>`};
 
 /* ---------- сцена ---------- */
 const gamesFor = () => data.state.gamesFor || 'chopich';
@@ -64,7 +83,7 @@ let focus = ME || 'chopich', tab = 'stage';
 
 function draw(w) {
   const c = wheels[w].canvas, g = c.getContext('2d'), R = 400, col = COLORS[w];
-  const items = wheels[w].spin || entries(w).map(e => e[1]), n = items.length || 1, seg = 2 * Math.PI / n;
+  const items = wheels[w].spin || entries(w).map(e => item(e[1]).title), n = items.length || 1, seg = 2 * Math.PI / n;
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,800,800); g.translate(R,R);
   const disc = (r, fill, x = 0, y = 0) => { g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle = fill; g.fill(); };
   if (w === 'sovin') for (let i = 0; i < 28; i++) { g.save(); g.rotate(i*Math.PI/14); g.fillStyle = '#c99a45'; g.fillRect(-17,-396,34,40); g.restore(); }
@@ -89,7 +108,8 @@ function animate(w, last) {
   const s = wheels[w], seg = 2*Math.PI / last.items.length, from = s.rot % (2*Math.PI);
   const target = -Math.PI/2 - (last.index + .5) * seg;
   const delta = ((target - from) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI) + 2*Math.PI*12;
-  const dur = matchMedia('(prefers-reduced-motion:reduce)').matches ? 800 : 14000, t0 = performance.now();
+  playSpin();
+  const dur = 12000, t0 = performance.now();
   s.spin = last.items; s.busy = true;
   const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / dur));
     s.rot = from + delta * (1 - (1-p)**4); draw(w);
@@ -97,11 +117,11 @@ function animate(w, last) {
   requestAnimationFrame(step);
 }
 function spin() {
-  const items = entries(ME).map(e => e[1]);
+  const list_ = entries(ME).map(e => item(e[1])), items = list_.map(v => v.title);
   if (items.length < 2) { note = 'Для прокрутки нужно минимум два варианта.'; return render(); }
   const index = Math.floor(Math.random() * items.length);
   note = '';
-  write('last/' + ME, {items, index, title: items[index], format: fmtOf(ME), at: Date.now()});
+  write('last/' + ME, {items, index, title: items[index], format: list_[index].cat || fmtOf(ME), at: Date.now()});
 }
 
 function list(rows, empty) {
@@ -122,15 +142,15 @@ function info(w) {
   card.append(el('p', task));
   if (ME === w && allowed()) {
     const row = el('div', null, 'row');
-    const work = btn(last && last.format === 'film' ? 'Смотрю выпавшее' : 'Играю в выпавшее', () => write('status/' + w, {type: last.format, title: last.title}));
+    const work = btn(last && last.format !== 'game' ? 'Смотрю выпавшее' : 'Играю в выпавшее', () => write('status/' + w, {type: last.format, title: last.title}));
     work.disabled = !last || wheels[w].busy;
     row.append(work, btn('Отдыхаю', () => write('status/' + w, {type:'rest', title:''})));
     card.append(row);
   }
   const items = el('div', null, 'card');
   items.append(el('h3', `В колесе: ${entries(w).length}`), list(entries(w).map(([key, title]) => {
-    const li = el('li', title);
-    if (ME && allowed()) li.append(btn('Убрать', () => write(`wheels/${w}/${fmt}/${key}`, null)));
+    const li = el('li', label(item(title)));
+    if (ME && ME !== w && allowed()) li.append(btn('Убрать', () => write(`wheels/${w}/${fmt}/${key}`, null)));
     return li;
   }), 'Вариантов пока нет'));
   box.replaceChildren(card, items);
@@ -143,14 +163,14 @@ function render() {
   $('#note').textContent = note || (LIVE ? '' : 'Локальный режим: изменения видны только в этом браузере.');
   const d = data.state.deadline;
   $('#deadline').textContent = d ? 'Дедлайн рецензий: ' + d.split('-').reverse().join('.') : 'Дедлайн пока не назначен';
-  $('#stageTab').hidden = tab !== 'stage'; $('#story').hidden = tab !== 'story';
+  $('#stageTab').hidden = tab !== 'stage'; $('#story').hidden = tab !== 'story'; $('#inboxTab').hidden = tab !== 'inbox';
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('on', b.dataset.who === focus));
   for (const w in NAME) {
     const s = wheels[w], last = data.last[w];
-    s.title.textContent = `${NAME[w]}: колесо ${fmtOf(w) === 'game' ? 'игр' : 'фильмов'}`;
+    s.title.textContent = `${NAME[w]}: колесо ${fmtOf(w) === 'game' ? 'игр' : 'просмотра'}`;
     s.act.classList.toggle('dim', !ME && focus !== w);
-    if (last && last.at !== s.seen) { s.seen = last.at; if (Date.now() - last.at < 20000) animate(w, last); 
+    if (last && last.at !== s.seen) { s.seen = last.at; if (Date.now() - last.at < 12000) animate(w, last); 
       else s.rot = -Math.PI/2 - (last.index + .5) * 2*Math.PI / last.items.length; }
     if (s.button) s.button.disabled = s.busy || !allowed();
     draw(w); info(w);
@@ -160,14 +180,20 @@ function render() {
 
 /* ---------- кабинет автора ---------- */
 function panel() {
-  $('#login').hidden = !LIVE || !!user; $('#panel').hidden = !allowed();
-  $('#inbox').replaceChildren(list(Object.entries(data.suggestions).map(([key, s]) => {
+  $('#login').hidden = !LIVE || !!user; $('#inboxLogin').hidden = allowed(); $('#inbox').hidden = !allowed(); $('#panel').hidden = !allowed();
+  $('#cat').sync();
+  const him = OTHER[ME], all = Object.entries(data.suggestions);
+  $('[data-tab=inbox]').textContent = `Предложка (${all.length})`;
+  $('#inbox').replaceChildren(list(all.map(([key, v]) => {
     const li = el('li'), acts = el('span', null, 'row');
-    li.append(el('span', `${s.title} (${FMT[s.format].toLowerCase()}, для: ${s.to === 'both' ? 'обоих' : NAME[s.to]})`));
-    acts.append(btn('В колесо', () => {
-      const targets = s.to === 'both' ? Object.keys(NAME) : [s.to];
-      Promise.all(targets.map(w => add(`wheels/${w}/${s.format}`, s.title))).then(() => write('suggestions/' + key, null));
-    }), btn('Удалить', () => write('suggestions/' + key, null)));
+    li.append(el('span', `${v.title} (${FMT[v.format].toLowerCase()}, для: ${v.to === 'both' ? 'обоих' : NAME[v.to]})`));
+    if (v.to !== ME) {
+      const b = bucket(v.format);
+      acts.append(btn(b === fmtOf(him) ? 'В колесо: ' + NAME[him] : 'На следующий раунд: ' + NAME[him], () =>
+        add(`wheels/${him}/${b}`, {title:v.title, cat:v.format}).then(() =>
+          v.to === 'both' ? write(`suggestions/${key}/to`, ME) : write('suggestions/' + key, null))));
+    } else acts.append(el('small', 'Добавить может только ' + NAME[him]));
+    acts.append(btn('Удалить', () => write('suggestions/' + key, null)));
     li.append(acts); return li;
   }), 'Предложка пуста'));
 }
@@ -179,9 +205,12 @@ function build() {
 <a class="tg" href="${TG}" target="_blank" rel="noopener">Канал «Гайдуглянул» в Telegram</a></header>
 <main><nav id="tabs"></nav><p id="note" role="status" style="text-align:center"></p>
 <section id="stageTab"><nav id="who"></nav><div class="stage" id="stage"></div></section>
+<section id="inboxTab" class="card" hidden><h3>Предложка от зрителей</h3><p id="inboxLogin">Чтобы увидеть предложку, войдите на вкладке «Сцена».</p><div id="inbox"></div></section>
 <section id="story" class="card story">${STORY[PAGE]}</section></main>`;
-  [['stage','Сцена'],['story','Закулисье']].forEach(([id, text]) => {
+  [['stage','Сцена'], ...(ME ? [['inbox','Предложка']] : []), ['story','Закулисье']].forEach(([id, text]) => {
     const b = btn(text, () => { tab = id; render(); }); b.dataset.tab = id; $('#tabs').append(b); });
+  const snd = btn('Звук включён', () => { soundOn = !soundOn; music.muted = !soundOn; snd.textContent = soundOn ? 'Звук включён' : 'Звук выключен'; });
+  $('#tabs').append(snd);
   if (!ME) for (const w in NAME) {
     const b = btn('', () => { focus = w; render(); }); b.append(ava(w), NAME[w]); b.dataset.who = w; $('#who').append(b); }
   for (const w of ME ? [ME, OTHER[ME]] : Object.keys(NAME)) {
@@ -222,12 +251,18 @@ function buildPanel() {
   login.append(mail, pass, btn('Войти', () => firebase.auth().signInWithEmailAndPassword(mail.value.trim(), pass.value).catch(fail)));
   const p = el('div'); p.id = 'panel';
   const addCard = el('div', null, 'card'), row = el('div', null, 'row');
-  const to = field('select', 'В чьё колесо', [[OTHER[ME], 'Задание для: ' + NAME[OTHER[ME]]], [ME, 'В своё колесо']]);
+  const him = OTHER[ME], cat = field('select', 'Категория');
   const title = field('input', 'Название'); title.maxLength = 100;
-  row.append(to, title, btn('Добавить в колесо', () => {
-    const t = title.value.trim(); if (t) add(`wheels/${to.value}/${fmtOf(to.value)}`, t).then(() => title.value = '');
+  let shown;
+  cat.sync = () => {
+    if (shown === fmtOf(him)) return; shown = fmtOf(him);
+    cat.replaceChildren(...(shown === 'game' ? ['game'] : WATCH).map(c => { const o = el('option', FMT[c]); o.value = c; return o; }));
+  };
+  cat.id = 'cat';
+  row.append(cat, title, btn('Добавить в колесо', () => {
+    const t = title.value.trim(); if (t) add(`wheels/${him}/${bucket(cat.value)}`, {title:t, cat:cat.value}).then(() => title.value = '');
   }));
-  addCard.append(el('h3', 'Новое задание'), row);
+  addCard.append(el('h3', 'Задание для: ' + NAME[him]), row);
   const round = el('div', null, 'card row'), date = field('input', 'Дедлайн'); date.type = 'date';
   date.onchange = () => write('state/deadline', date.value || null);
   const swap = btn('Поменяться ролями', () => {
@@ -235,9 +270,7 @@ function buildPanel() {
     else { swap.dataset.sure = 1; swap.textContent = 'Нажмите ещё раз для смены'; }
   });
   round.append(el('b', 'Дедлайн'), date, swap);
-  const inboxCard = el('div', null, 'card'), inbox = el('div'); inbox.id = 'inbox';
-  inboxCard.append(el('h3', 'Предложка'), inbox);
-  p.append(addCard, inboxCard, round);
+  p.append(addCard, round);
   $('#stageTab').append(login, p);
 }
 build(); connect();
