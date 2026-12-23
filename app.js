@@ -8,8 +8,21 @@ const label = v => v.cat && v.cat !== 'game' ? `${v.title} (${FMT[v.cat].toLower
 
 /* ---------- звуки ---------- */
 const music = new Audio('spin.mp3?v=4'); music.preload = 'auto';
-let soundOn = true, wanted = false, ac;
-function playSpin() { wanted = true; music.muted = !soundOn; music.currentTime = 0; music.play().catch(() => {}); }
+let soundOn = true, wanted = false, spinning = false, ac;
+let volume = 0.4;
+try { const saved = localStorage.getItem('bgVolume'); if (saved !== null) volume = +saved; } catch (e) {}
+const bg = {};
+for (const w of ['chopich','sovin']) { bg[w] = new Audio(`music-${w}.mp3?v=6`); bg[w].loop = true; bg[w].preload = 'auto'; bg[w].volume = volume; }
+// пауза вместо перезапуска: каждая мелодия помнит, где остановилась
+function syncMusic() {
+  for (const w in bg) {
+    if (w === focus && soundOn && !spinning && volume > 0) { if (bg[w].paused) bg[w].play().catch(() => {}); }
+    else bg[w].pause();
+  }
+}
+addEventListener('click', () => syncMusic());
+music.addEventListener('ended', () => { spinning = false; syncMusic(); });
+function playSpin() { wanted = true; music.muted = !soundOn; music.currentTime = 0; spinning = true; syncMusic(); music.play().catch(() => { spinning = false; syncMusic(); }); }
 addEventListener('pointerdown', () => {
   music.muted = true;
   music.play().then(() => { if (!wanted) music.pause(); music.muted = !soundOn; }).catch(() => {});
@@ -27,7 +40,7 @@ const COLORS = {chopich:['#e7668f','#fbe3c4','#8e3f78','#f6a6bd'], sovin:['#e58a
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
-const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=5`; i.alt = ''; return i; };
+const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=6`; i.alt = ''; return i; };
 
 /* ---------- данные: Firebase или локальный режим ---------- */
 const data = {wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
@@ -58,13 +71,13 @@ function connect() {
 
 /* ---------- тексты «Закулисья» ---------- */
 const STORY = {
-viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=5" alt="Чопич">
+viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=6" alt="Чопич">
 <div class="words"><h2>Суть какая. Суть такая!</h2>
 <p>Добро пожаловать за кулисы — заходите, устраивайтесь поудобнее. Два очень добрых и честных критика уже собрались здесь, чтобы принимать ваши заявки на самый разный контент.</p>
 <p>Предлагайте всё, что душе угодно. Вдруг именно ваш вариант выиграет в этом аукционе и подарит кому-то из нас незабываемую неделю эрудированного времяпровождения.</p>
 <p>Важно учесть одно: пока один доброволец что-то смотрит, второй обязательно во что-то играет. Со временем мы меняемся ролями и с удовольствием делимся впечатлениями от ваших вариантов.</p>
 <p>Посмотреть рецензии можно вот здесь:<br><a href="https://t.me/+wH1JeVKWQa1hYjUy" target="_blank" rel="noopener">https://t.me/+wH1JeVKWQa1hYjUy</a></p></div>
-<img class="buddy right" src="avatar-sovin.jpg?v=5" alt="Совин"></div>`,
+<img class="buddy right" src="avatar-sovin.jpg?v=6" alt="Совин"></div>`,
 sovin:`<h2>Важная информация от чопич кью <span class="bang">!</span><span class="bang">!</span></h2>
 <p>Поскольку ты не только независимый критик со своим авторским стилем, но и администратор канала «Гайдуляндия», любезно прошу соблюдать следующие требования. Твоя должность требует немногого.</p>
 <p>Писать рецензии можешь, когда только пожелаешь.</p>
@@ -163,6 +176,8 @@ const allowed = () => !LIVE || !!user;
 function render() {
   if (!wheels.chopich) return;
   document.body.className = focus === 'sovin' ? 'sovin' : '';
+  syncMusic();
+  if ($('#sugTitle')) $('#sugTitle').textContent = 'Предложить вариант ' + (focus === 'sovin' ? 'Совину' : 'Чопичу');
   $('#note').textContent = note || (LIVE ? '' : 'Локальный режим: изменения видны только в этом браузере.');
   const d = data.state.deadline;
   $('#deadline').textContent = d ? 'Дедлайн рецензий: ' + d.split('-').reverse().join('.') : 'Дедлайн пока не назначен';
@@ -217,6 +232,11 @@ function build() {
     const b = btn(text, () => { tab = id; render(); }); b.dataset.tab = id; $('#tabs').append(b); });
   const snd = btn('Звук включён', () => { soundOn = !soundOn; music.muted = !soundOn; snd.textContent = soundOn ? 'Звук включён' : 'Звук выключен'; });
   $('#tabs').append(snd);
+  const vol = el('label', 'Музыка ', 'vol'), range = el('input');
+  range.type = 'range'; range.min = 0; range.max = 100; range.value = volume * 100;
+  range.oninput = () => { volume = range.value / 100; for (const w in bg) bg[w].volume = volume;
+    try { localStorage.setItem('bgVolume', volume); } catch (e) {} syncMusic(); };
+  vol.append(range); $('#tabs').append(vol);
   if (!ME) for (const w in NAME) {
     const b = btn('', () => { focus = w; render(); }); b.append(ava(w), NAME[w]); b.dataset.who = w; $('#who').append(b); }
   for (const w of ME ? [ME, OTHER[ME]] : Object.keys(NAME)) {
@@ -236,20 +256,20 @@ function field(tag, label, options) {
 }
 function buildSuggest() {
   const card = el('div', null, 'card'), row = el('div', null, 'row'), msg = el('p');
-  const to = field('select', 'Кому', [['chopich','Чопичу'],['sovin','Совину']]);
   const format = field('select', 'Формат', Object.entries(FMT));
   const title = field('input', 'Название игры или фильма'); title.maxLength = 100;
   let sentAt = 0;
-  row.append(to, format, title, btn('Отправить в предложку', () => {
+  row.append(format, title, btn('Отправить в предложку', () => {
     const t = title.value.trim();
     if (t.length < 2) return msg.textContent = 'Напишите название.';
     if (Date.now() - sentAt < 30000) return msg.textContent = 'Подождите полминуты перед следующим вариантом.';
-    add('suggestions', {to:to.value, format:format.value, title:t, at:Date.now()}).then(() => {
+    add('suggestions', {to:focus, format:format.value, title:t, at:Date.now()}).then(() => {
       sentAt = Date.now(); title.value = '';
       msg.textContent = LIVE ? 'Отправлено. Авторы увидят вариант в кабинете.' : 'Сохранено только в этом браузере: Firebase ещё не настроен.';
     }, () => msg.textContent = 'Не отправилось. Попробуйте позже.');
   }));
-  card.append(el('h3', 'Предложить вариант'), row, msg); $('#stageTab').append(card);
+  const head = el('h3'); head.id = 'sugTitle';
+  card.append(head, row, msg); $('#stageTab').append(card);
 }
 function buildPanel() {
   const login = el('div', null, 'card row'); login.id = 'login';
@@ -279,3 +299,4 @@ function buildPanel() {
 }
 build(); connect();
 document.fonts.ready.then(render);
+document.fonts.load('30px Sovin').then(render, () => {});
