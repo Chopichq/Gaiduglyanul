@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рецензентская Рулетка — Игры и Контент</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Russo One -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Russo+One&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* Базовые шрифты */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background 0.6s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+        .font-display {
+            font-family: 'Russo One', sans-serif;
+            letter-spacing: 0.03em;
+        }
+
+        /* Темы фонов для участников */
+        body.theme-me {
+            background: radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.22) 0%, transparent 45%),
+                        linear-gradient(135deg, #070914 0%, #0d1226 50%, #07131f 100%);
+            background-attachment: fixed;
+            --accent: #38bdf8;
+            --accent-secondary: #818cf8;
+            --accent-glow: rgba(56, 189, 248, 0.45);
+            --card-border: rgba(99, 102, 241, 0.35);
+            --btn-gradient: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+        }
+
+        body.theme-friend {
+            background: radial-gradient(circle at 15% 20%, rgba(249, 115, 22, 0.22) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(236, 72, 153, 0.25) 0%, transparent 45%),
+                        linear-gradient(135deg, #14080e 0%, #210d19 50%, #1a0f0a 100%);
+            background-attachment: fixed;
+            --accent: #fb923c;
+            --accent-secondary: #f472b6;
+            --accent-glow: rgba(249, 115, 22, 0.45);
+            --card-border: rgba(244, 114, 182, 0.35);
+            --btn-gradient: linear-gradient(135deg, #ea580c 0%, #db2777 100%);
+        }
+
+        body.theme-viewer {
+            background: radial-gradient(circle at 20% 20%, rgba(148, 163, 184, 0.14) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(71, 85, 105, 0.18) 0%, transparent 45%),
+                        linear-gradient(135deg, #0b0e14 0%, #111620 50%, #0a0d12 100%);
+            background-attachment: fixed;
+            --accent: #94a3b8;
+            --accent-secondary: #cbd5e1;
+            --accent-glow: rgba(148, 163, 184, 0.3);
+            --card-border: rgba(148, 163, 184, 0.28);
+            --btn-gradient: linear-gradient(135deg, #475569 0%, #334155 100%);
+        }
+
+        /* Декоративная сетка на фоне */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Стеклянные карточки */
+        .glass-card {
+            background: rgba(15, 20, 35, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+            transition: border-color 0.5s ease, box-shadow 0.5s ease;
+        }
+
+        .neon-btn {
+            background: var(--btn-gradient);
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+        .neon-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px var(--accent-glow);
+        }
+        .neon-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .neon-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .accent-text {
+            color: var(--accent);
+        }
+
+        /* Анимация указателя (стрелки) */
+        .pointer-tick {
+            animation: tick 0.1s ease-out;
+        }
+        @keyframes tick {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            50% { transform: translateX(-50%) rotate(-18deg); }
+            100% { transform: translateX(-50%) rotate(0deg); }
+        }
+
+        /* Плавный скроллбар для списков */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        /* Анимация появления */
+        .fade-in {
+            animation: fadeIn 0.35s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+    </style>
+</head>
+<body class="theme-me text-slate-100 min-h-screen relative">
+    <div class="bg-grid"></div>
+
+    <!-- Всплывающие уведомления (Тосты) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Основной контейнер -->
+    <div class="relative z-10 max-w-7xl mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ (ШАПКА) -->
+        <header class="glass-card rounded-2xl p-4 sm:p-5 mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <!-- Логотип и название -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg" style="background: var(--btn-gradient);">
+                        <i data-lucide="dices" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-xl sm:text-2xl leading-tight tracking-wide text-white">
+                            РЕЦЕНЗЕНТСКАЯ <span class="accent-text">РУЛЕТКА</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Колесо страданий и шедевров для нашего TG-канала</p>
+                    </div>
+                </div>
+                <!-- Кнопка звука (на мобильных) -->
+                <button id="sound-toggle-mobile" onclick="toggleSound()" class="lg:hidden p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition" title="Звук">
+                    <i data-lucide="volume-2" class="w-5 h-5 sound-icon"></i>
+                </button>
+            </div>
+
+            <!-- Переключатель РОЛИ (для демонстрации/доступа) -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-2 bg-black/35 p-1.5 rounded-xl border border-white/10">
+                    <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold pl-2 hidden sm:inline">Моя роль:</span>
+                    <button onclick="setRole('me')" id="role-btn-me" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="crown" class="w-3.5 h-3.5"></i> Я (Владелец)
+                    </button>
+                    <button onclick="setRole('friend')" id="role-btn-friend" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="shield" class="w-3.5 h-3.5"></i> Друг (Соавтор)
+                    </button>
+                    <button onclick="setRole('viewer')" id="role-btn-viewer" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> Зритель
+                    </button>
+                </div>
+
+                <!-- Кнопка «Ссылки» (доступна владельцу и другу) -->
+                <button id="share-links-btn" onclick="openLinksModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition flex items-center gap-1.5" title="Поделиться тремя ссылками">
+                    <i data-lucide="link" class="w-4 h-4 accent-text"></i>
+                    <span>Ссылки</span>
+                </button>
+
+                <!-- Индикатор облачной синхронизации -->
+                <div id="cloud-status" class="px-3 py-2 rounded-xl bg-black/35 border border-white/10 text-[11px] font-semibold text-slate-300 flex items-center gap-1.5" title="Статус синхронизации">
+                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="cloud-text">Подключение...</span>
+                </div>
+
+                <!-- Кнопка звука (десктоп) -->
+                <button onclick="toggleSound()" class="hidden lg:flex p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition" title="Включить/выключить звук">
+                    <i data-lucide="volume-2" class="w-5 h-5 sound-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ПАНЕЛЬ ПЕРЕКЛЮЧАТЕЛЕЙ: УЧАСТНИК (Я/ДРУГ) И ФОРМАТ (ИГРЫ/КОНТЕНТ) -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <!-- Переключатель Участника (Фон + Активная рулетка) -->
+            <div class="glass-card rounded-2xl p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Чья рулетка сейчас на экране</span>
+                    <span id="access-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setProfile('me')" id="profile-btn-me" class="py-3 px-4 rounded-xl font-display text-sm sm:text-base transition flex items-center justify-center gap-2 border">
+                        <span>⚡ Я</span>
+                    </button>
+                    <button onclick="setProfile('friend')" id="profile-btn-friend" class="py-3 px-4 rounded-xl font-display text-sm sm:text-base transition flex items-center justify-center gap-2 border">
+                        <span>🔥 ДРУГ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Переключатель Формата (Игры / Контент) -->
+            <div class="glass-card rounded-2xl p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Формат рулетки</span>
+                    <span id="items-count-badge" class="text-[11px] text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">0 вариантов</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setCategory('games')" id="cat-btn-games" class="py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 border">
+                        <span>🎮 Игры</span>
+                    </button>
+                    <button onclick="setCategory('content')" id="cat-btn-content" class="py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 border">
+                        <span>🎬 Контент на просмотр</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- СТАТУС ЦИКЛА / ГОТОВНОСТЬ К СЛЕДУЮЩЕМУ ДЗ -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                    <!-- Карточка статуса: Я -->
+                    <div class="bg-black/30 rounded-xl p-3 border border-white/10 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-400">⚡ Я</span>
+                                <span id="status-badge-me" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+                            </div>
+                            <p id="task-summary-me" class="text-xs sm:text-sm text-slate-200 truncate">Задание ещё не выпало</p>
+                        </div>
+                    </div>
+                    <!-- Карточка статуса: Друг -->
+                    <div class="bg-black/30 rounded-xl p-3 border border-white/10 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs font-bold uppercase tracking-wider text-orange-400">🔥 Друг</span>
+                                <span id="status-badge-friend" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+                            </div>
+                            <p id="task-summary-friend" class="text-xs sm:text-sm text-slate-200 truncate">Задание ещё не выпало</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Кнопка «Готов к следующему дз» -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="ready-btn" onclick="toggleReady()" class="neon-btn w-full lg:w-auto px-5 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span id="ready-btn-text">Готов к следующему дз</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ОСНОВНАЯ СЕТКА: РУЛЕТКА (СЛЕВА) И УПРАВЛЕНИЕ СПИСКОМ / ПРЕДЛОЖКА (СПРАВА) -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ЛЕВАЯ КОЛОНКА: КОЛЕСО РУЛЕТКИ + РУЛЕТКА ВРЕМЕНИ -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+
+                <!-- КАРТОЧКА ОСНОВНОЙ РУЛЕТКИ -->
+                <div class="glass-card rounded-3xl p-5 sm:p-7 flex flex-col items-center relative overflow-hidden">
+                    <div class="w-full flex items-center justify-between mb-4">
+                        <div>
+                            <h2 id="wheel-title" class="font-display text-lg sm:text-xl text-white">Игры • Я</h2>
+                            <p id="wheel-subtitle" class="text-xs text-slate-400">Равные шансы для каждого сектора</p>
+                        </div>
+                        <span id="readonly-pill" class="hidden text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Только просмотр
+                        </span>
+                    </div>
+
+                    <!-- Контейнер колеса -->
+                    <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center my-2">
+                        <!-- Стрелка-указатель сверху -->
+                        <div id="main-pointer" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+                            <svg width="38" height="44" viewBox="0 0 38 44" fill="none">
+                                <path d="M19 44L3 10C1 6 4 2 8.5 2H29.5C34 2 37 6 35 10L19 44Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                                <circle cx="19" cy="12" r="4" fill="#ef4444"/>
+                            </svg>
+                        </div>
+
+                        <!-- Canvas -->
+                        <canvas id="main-wheel" width="460" height="460" class="w-full h-full rounded-full drop-shadow-[0_0_25px_rgba(0,0,0,0.65)]"></canvas>
+
+                        <!-- Центральная заглушка -->
+                        <div class="absolute w-12 h-12 rounded-full bg-slate-900 border-4 border-white/80 shadow-xl flex items-center justify-center z-10 pointer-events-none">
+                            <i data-lucide="sparkles" class="w-5 h-5 accent-text"></i>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка вращения -->
+                    <div class="mt-6 w-full max-w-xs flex flex-col items-center gap-2">
+                        <button id="spin-main-btn" onclick="spinMainWheel()" class="neon-btn w-full py-3.5 px-6 rounded-2xl font-display text-base sm:text-lg text-white flex items-center justify-center gap-2 tracking-wider">
+                            <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            КРУТИТЬ РУЛЕТКУ
+                        </button>
+                        <p id="spin-hint" class="text-[11px] text-slate-400 text-center">Нажми, чтобы выбрать жертву для следующей рецензии</p>
+                    </div>
+
+                    <!-- Выпавший результат основной рулетки -->
+                    <div id="picked-item-card" class="hidden w-full mt-5 p-4 rounded-2xl bg-black/40 border border-white/15 text-center fade-in">
+                        <span class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">Выпал вариант:</span>
+                        <div id="picked-item-name" class="font-display text-xl sm:text-2xl accent-text mt-1"></div>
+                    </div>
+                </div>
+
+                <!-- КАРТОЧКА ФИКСИРОВАННОЙ РУЛЕТКИ ВРЕМЕНИ -->
+                <div id="time-wheel-section" class="hidden glass-card rounded-3xl p-5 sm:p-7 flex flex-col items-center fade-in border-2" style="border-color: var(--accent);">
+                    <div class="w-full flex items-center justify-between mb-3">
+                        <div>
+                            <h2 class="font-display text-lg sm:text-xl text-white flex items-center gap-2">
+                                <i data-lucide="timer" class="w-5 h-5 accent-text"></i>
+                                РУЛЕТКА ВРЕМЕНИ
+                            </h2>
+                            <p class="text-xs text-slate-400">Определяем, сколько дней есть на прохождение / просмотр</p>
+                        </div>
+                    </div>
+
+                    <div class="relative w-full max-w-[300px] aspect-square flex items-center justify-center my-2">
+                        <div id="time-pointer" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+                            <svg width="32" height="38" viewBox="0 0 38 44" fill="none">
+                                <path d="M19 44L3 10C1 6 4 2 8.5 2H29.5C34 2 37 6 35 10L19 44Z" fill="#fde047" stroke="#0f172a" stroke-width="2.5"/>
+                                <circle cx="19" cy="12" r="4" fill="#0f172a"/>
+                            </svg>
+                        </div>
+                        <canvas id="time-wheel" width="380" height="380" class="w-full h-full rounded-full drop-shadow-[0_0_20px_rgba(0,0,0,0.65)]"></canvas>
+                        <div class="absolute w-10 h-10 rounded-full bg-slate-900 border-4 border-yellow-300 shadow-xl flex items-center justify-center z-10 pointer-events-none">
+                            <i data-lucide="clock" class="w-4 h-4 text-yellow-300"></i>
+                        </div>
+                    </div>
+
+                    <button id="spin-time-btn" onclick="spinTimeWheel()" class="neon-btn mt-5 w-full max-w-xs py-3 px-6 rounded-2xl font-display text-base text-white flex items-center justify-center gap-2">
+                        <i data-lucide="hourglass" class="w-4 h-4"></i>
+                        КРУТИТЬ ВРЕМЯ
+                    </button>
+
+                    <!-- Итоговое ДЗ -->
+                    <div id="final-task-card" class="hidden w-full mt-5 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-center fade-in">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">✅ Итоговое домашнее задание зафиксировано!</div>
+                        <div id="final-task-text" class="text-base sm:text-lg font-bold text-white"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА: СПИСОК ВАРИАНТОВ + ПРЕДЛОЖКА -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+
+                <!-- ПАНЕЛЬ УПРАВЛЕНИЯ СПИСКОМ ВАРИАНТОВ -->
+                <div class="glass-card rounded-3xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-display text-base sm:text-lg text-white flex items-center gap-2">
+                            <i data-lucide="list-plus" class="w-5 h-5 accent-text"></i>
+                            Варианты в колесе
+                        </h3>
+                        <span id="list-counter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">0</span>
+                    </div>
+
+                    <!-- Форма добавления (только для владельца этой рулетки) -->
+                    <form id="add-item-form" onsubmit="handleAddItem(event)" class="flex gap-2 mb-4">
+                        <input id="new-item-input" type="text" placeholder="Добавить игру или фильм..."
+                               class="flex-1 bg-black/40 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 transition">
+                        <button type="submit" class="neon-btn px-4 py-2.5 rounded-xl font-bold text-sm text-white shrink-0 flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Добавить</span>
+                        </button>
+                    </form>
+
+                    <!-- Уведомление, если нет прав на редактирование -->
+                    <div id="edit-locked-msg" class="hidden mb-4 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                        <span id="edit-locked-text">Вы не можете изменять эту рулетку.</span>
+                    </div>
+
+                    <!-- Список элементов -->
+                    <div id="items-list" class="flex flex-col gap-2 max-h-[300px] overflow-y-auto custom-scroll pr-1"></div>
+                </div>
+
+                <!-- БЛОК «ПРЕДЛОЖКА ОТ ЗРИТЕЛЕЙ» (Входящие для авторов) -->
+                <div id="inbox-section" class="glass-card rounded-3xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-display text-base sm:text-lg text-white flex items-center gap-2">
+                            <i data-lucide="inbox" class="w-5 h-5 accent-text"></i>
+                            Предложка зрителей
+                        </h3>
+                        <span id="inbox-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/30">0</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-3">Заявки для текущего автора и категории. Нажми «Принять», чтобы добавить в рулетку.</p>
+                    <div id="suggestions-list" class="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto custom-scroll pr-1"></div>
+                </div>
+
+                <!-- ФОРМА ПРЕДЛОЖЕНИЯ ВАРИАНТА (видна всем, особенно полезна для Зрителя) -->
+                <div class="glass-card rounded-3xl p-5 border border-white/15">
+                    <h3 class="font-display text-base sm:text-lg text-white flex items-center gap-2 mb-1">
+                        <i data-lucide="send" class="w-5 h-5 accent-text"></i>
+                        Предложить вариант
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">Подписчики могут накинуть идею Мне или Другу на обзор!</p>
+
+                    <form onsubmit="handleSuggest(event)" class="flex flex-col gap-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Кому</label>
+                                <select id="suggest-target" class="w-full bg-black/45 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                                    <option value="me">⚡ Мне</option>
+                                    <option value="friend">🔥 Другу</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Категория</label>
+                                <select id="suggest-category" class="w-full bg-black/45 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                                    <option value="games">🎮 Игры</option>
+                                    <option value="content">🎬 Контент</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Название игры / фильма / сериала</label>
+                            <input id="suggest-title" type="text" required placeholder="Например: Hollow Knight или Настоящий детектив"
+                                   class="w-full bg-black/45 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                        </div>
+
+                        <div>
+                            <label class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block mb-1">Ваш ник (необязательно)</label>
+                            <input id="suggest-author" type="text" placeholder="@telegram_nick"
+                                   class="w-full bg-black/45 border border-white/15 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                        </div>
+
+                        <button type="submit" class="neon-btn w-full py-2.5 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 mt-1">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            Отправить в предложку
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Подвал -->
+        <footer class="mt-10 text-center text-xs text-slate-500 pb-4">
+            Рецензентская Рулетка • Сделано для нашего Telegram-канала с обзорами на игры и кино
+        </footer>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ТРИ ССЫЛКИ ДЛЯ ДОСТУПА -->
+    <div id="links-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass-card rounded-3xl p-6 max-w-xl w-full border border-white/20 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-lg text-white flex items-center gap-2">
+                    <i data-lucide="link" class="w-5 h-5 accent-text"></i>
+                    Три рабочие ссылки на сайт
+                </h3>
+                <button onclick="closeLinksModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                Используйте <strong>hash-ссылки</strong> — они мгновенно переключают роль без перезагрузки страницы как прямо в этом окне превью, так и на любом сайте.
+            </p>
+
+            <div class="flex flex-col gap-3">
+                <!-- Ссылка для владельца -->
+                <div class="bg-black/40 border border-sky-500/30 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
+                            <i data-lucide="crown" class="w-3.5 h-3.5"></i> Для меня (Владелец)
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-mono">#role=me</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="link-input-me" type="text" readonly class="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="copyRoleLink('me')" class="px-3 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 text-xs font-bold text-white transition">
+                                Копировать
+                            </button>
+                            <a href="#role=me" onclick="closeLinksModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition flex items-center gap-1">
+                                Открыть здесь
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ссылка для друга -->
+                <div class="bg-black/40 border border-orange-500/30 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-orange-400 flex items-center gap-1.5">
+                            <i data-lucide="shield" class="w-3.5 h-3.5"></i> Для друга (Соавтор)
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 font-mono">#role=friend</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="link-input-friend" type="text" readonly class="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="copyRoleLink('friend')" class="px-3 py-2 rounded-xl bg-orange-500/25 hover:bg-orange-500/40 border border-orange-400/40 text-xs font-bold text-white transition">
+                                Копировать
+                            </button>
+                            <a href="#role=friend" onclick="closeLinksModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition flex items-center gap-1">
+                                Открыть здесь
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ссылка для зрителя -->
+                <div class="bg-black/40 border border-slate-500/30 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Для зрителя (Telegram)
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-300 font-mono">#role=viewer</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="link-input-viewer" type="text" readonly class="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="copyRoleLink('viewer')" class="px-3 py-2 rounded-xl bg-slate-500/25 hover:bg-slate-500/40 border border-slate-400/40 text-xs font-bold text-white transition">
+                                Копировать
+                            </button>
+                            <a href="#role=viewer" onclick="closeLinksModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition flex items-center gap-1">
+                                Открыть здесь
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Подсказка про превью и публикацию -->
+            <div class="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-[11px] text-amber-100/90 leading-relaxed flex gap-2">
+                <i data-lucide="info" class="w-4 h-4 text-amber-300 shrink-0 mt-0.5"></i>
+                <div>
+                    <strong>Почему в превью адрес выглядит длинным/служебным?</strong> Это внутренняя ссылка песочницы.
+                    После публикации этого файла на любом бесплатном хостинге (<strong>Netlify, Vercel, GitHub Pages</strong>) все три ссылки будут вести на один и тот же красивый адрес (например, <code>https://your-site.netlify.app/#role=friend</code>) с нужными правами.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================
+        // СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+        // ==========================
+        const STORAGE_KEY = 'reviewer_roulette_state_v1';
+        const TIME_OPTIONS = ['3 дня', '2 дня', 'неделя', '5 дней', '2 дня', '1 день'];
+
+        const WHEEL_COLORS_ME = ['#4f46e5', '#06b6d4', '#6366f1', '#0ea5e9', '#7c3aed', '#0284c7', '#4338ca', '#0891b2'];
+        const WHEEL_COLORS_FRIEND = ['#ea580c', '#db2777', '#f97316', '#ec4899', '#dc2626', '#c026d3', '#d97706', '#e11d48'];
+        const TIME_COLORS = ['#f59e0b', '#10b981', '#8b5cf6', '#06b6d4', '#ec4899', '#ef4444'];
+
+        let state = {
+            role: 'me',          // 'me' | 'friend' | 'viewer'
+            activeProfile: 'me', // 'me' | 'friend'
+            activeCategory: 'games', // 'games' | 'content'
+            soundEnabled: true,
+
+            // Списки для каждой комбинации (Я/Друг x Игры/Контент)
+            lists: {
+                me: {
+                    games: ['Resident Evil 7', 'Hollow Knight', 'Disco Elysium', 'Cyberpunk 2077', 'Katana ZERO', 'Alan Wake 2'],
+                    content: ['Настоящий детектив (1 сезон)', 'Дюна: Часть вторая', 'Киберпанк: Бегущие по краю', 'Остров проклятых', 'Аркейн']
+                },
+                friend: {
+                    games: ['Dark Souls III', 'Hades', 'Baldurs Gate 3', 'Hotline Miami', 'Elden Ring', 'Doom Eternal'],
+                    content: ['Во все тяжкие', 'Бойцовский клуб', 'Бегущий по лезвию 2049', 'Пацаны', 'Оппенгеймер']
+                }
+            },
+
+            // Входящие предложения от зрителей
+            suggestions: [
+                { id: 1, target: 'me', category: 'games', title: 'S.T.A.L.K.E.R. 2', author: '@gamer_alex' },
+                { id: 2, target: 'friend', category: 'content', title: 'Интерстеллар', author: '@cinema_fox' }
+            ],
+
+            // Активные задания и готовность участников
+            participants: {
+                me: {
+                    pendingItem: null,
+                    pendingCategory: null,
+                    assignedTask: null, // { category, item, time }
+                    ready: false
+                },
+                friend: {
+                    pendingItem: null,
+                    pendingCategory: null,
+                    assignedTask: null,
+                    ready: false
+                }
+            }
+        };
+
+        // Вращение колёс
+        let mainRotation = 0;
+        let timeRotation = 0;
+        let isMainSpinning = false;
+        let isTimeSpinning = false;
+        let audioCtx = null;
+
+        // ==========================
+        // ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (Firebase)
+        // ==========================
+        let cloudSyncReady = false;
+        let cloudSaveHandler = null;
+
+        function setCloudStatus(online, text) {
+            const dot = document.getElementById('cloud-dot');
+            const label = document.getElementById('cloud-text');
+            if (!dot || !label) return;
+            label.textContent = text;
+            if (online) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            }
+        }
+
+        function saveState() {
+            if (typeof cloudSaveHandler === 'function') {
+                const payload = {
+                    lists: state.lists,
+                    suggestions: state.suggestions,
+                    participants: state.participants,
+                    updatedAt: Date.now()
+                };
+                cloudSaveHandler(payload);
+            }
+        }
+
+        function loadState() {
+            // Состояние загружается автоматически из облака через onSnapshot
+        }
+
+        function applyCloudState(parsed) {
+            if (!parsed) return;
+            if (parsed.lists) state.lists = parsed.lists;
+            if (Array.isArray(parsed.suggestions)) state.suggestions = parsed.suggestions;
+            if (parsed.participants) state.participants = parsed.participants;
+            updateUI();
+        }
+        // Определение роли из URL (#role=me|friend|viewer, с поддержкой старого ?role=...)
+        function getRoleFromURL() {
+            try {
+                const hash = window.location.hash || '';
+                const hashMatch = hash.match(/role=(me|friend|viewer)/i);
+                if (hashMatch) return hashMatch[1].toLowerCase();
+
+                const params = new URLSearchParams(window.location.search);
+                const r = params.get('role');
+                if (r === 'me' || r === 'friend' || r === 'viewer') return r;
+            } catch (e) {}
+            return 'me';
+        }
+
+        function syncRoleToURL(role) {
+            try {
+                window.location.hash = `role=${role}`;
+            } catch (e) {}
+        }
+
+        // ==========================
+        // МОДАЛЬНОЕ ОКНО ССЫЛОК
+        // ==========================
+        function buildRoleLink(role) {
+            try {
+                const base = window.location.href.split('#')[0].split('?')[0];
+                return `${base}#role=${role}`;
+            } catch (e) {
+                return `#role=${role}`;
+            }
+        }
+
+        function openLinksModal() {
+            document.getElementById('link-input-me').value = buildRoleLink('me');
+            document.getElementById('link-input-friend').value = buildRoleLink('friend');
+            document.getElementById('link-input-viewer').value = buildRoleLink('viewer');
+            document.getElementById('links-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeLinksModal() {
+            document.getElementById('links-modal').classList.add('hidden');
+        }
+
+        function copyRoleLink(role) {
+            const input = document.getElementById(`link-input-${role}`);
+            if (!input) return;
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                const names = { me: 'Владельца', friend: 'Друга', viewer: 'Зрителя' };
+                showToast(`Ссылка для ${names[role]} скопирована!`, 'success');
+            } catch (e) {
+                showToast('Не удалось скопировать ссылку', 'error');
+            }
+        }
+
+        // ==========================
+        // ЗВУКОВОЙ ДВИЖОК (Web Audio API)
+        // ==========================
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+        }
+
+        function playTickSound() {
+            if (!state.soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.04);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.045);
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (!state.soundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.08);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.08 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + i * 0.08);
+                    osc.stop(audioCtx.currentTime + i * 0.08 + 0.36);
+                });
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.querySelectorAll('.sound-icon').forEach(icon => {
+                icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+            });
+            lucide.createIcons();
+            showToast(state.soundEnabled ? 'Звук включён' : 'Звук выключен', 'info');
+        }
+
+        // ==========================
+        // УВЕДОМЛЕНИЯ (ТОСТЫ)
+        // ==========================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100',
+                error: 'bg-rose-500/20 border-rose-400/50 text-rose-100',
+                info: 'bg-sky-500/20 border-sky-400/50 text-sky-100',
+                warning: 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+            };
+            toast.className = `pointer-events-auto p-3.5 rounded-xl border backdrop-blur-md shadow-xl text-sm font-medium fade-in ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================
+        // ПРАВА ДОСТУПА
+        // ==========================
+        function canEditCurrentWheel() {
+            return state.role === state.activeProfile;
+        }
+
+        function setRole(newRole) {
+            state.role = newRole;
+            syncRoleToURL(newRole);
+            if (newRole === 'me' || newRole === 'friend') {
+                state.activeProfile = newRole;
+            }
+            const roleNames = {
+                me: 'Вы вошли как Я (Владелец)',
+                friend: 'Вы вошли как Друг (Соавтор)',
+                viewer: 'Режим Зрителя (только просмотр и предложка)'
+            };
+            showToast(roleNames[newRole], 'info');
+            updateUI();
+        }
+
+        function setProfile(profile) {
+            state.activeProfile = profile;
+            updateUI();
+        }
+
+        function setCategory(cat) {
+            state.activeCategory = cat;
+            updateUI();
+        }
+
+        // ==========================
+        // ОТРИСОВКА КОЛЁС (CANVAS)
+        // ==========================
+        function drawWheel(canvasId, items, rotation, colors) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const radius = Math.min(cx, cy) - 10;
+
+            ctx.clearRect(0, 0, w, h);
+
+            if (!items || items.length === 0) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.06)';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 18px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Добавьте варианты', cx, cy);
+                return;
+            }
+
+            const sliceAngle = (Math.PI * 2) / items.length;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rotation);
+
+            items.forEach((item, i) => {
+                const startAngle = i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                // Сектор
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Текст внутри сектора
+                ctx.save();
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                ctx.shadowBlur = 4;
+
+                const fontSize = items.length > 10 ? 13 : items.length > 6 ? 15 : 17;
+                ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+
+                let label = item;
+                const maxLen = items.length > 8 ? 16 : 20;
+                if (label.length > maxLen) {
+                    label = label.substring(0, maxLen - 1) + '…';
+                }
+                ctx.fillText(label, radius - 22, 0);
+                ctx.restore();
+            });
+
+            ctx.restore();
+
+            // Внешняя неоновая обводка
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        // ==========================
+        // ВРАЩЕНИЕ ОСНОВНОЙ РУЛЕТКИ
+        // ==========================
+        function spinMainWheel() {
+            if (!canEditCurrentWheel()) {
+                showToast('У вас нет прав крутить чужую рулетку!', 'error');
+                return;
+            }
+            const items = state.lists[state.activeProfile][state.activeCategory];
+            if (items.length < 2) {
+                showToast('Добавьте минимум 2 варианта в рулетку!', 'warning');
+                return;
+            }
+            if (isMainSpinning) return;
+
+            isMainSpinning = true;
+            document.getElementById('spin-main-btn').disabled = true;
+
+            const colors = state.activeProfile === 'me' ? WHEEL_COLORS_ME : WHEEL_COLORS_FRIEND;
+            const duration = 4200;
+            const startRotation = mainRotation;
+            const extraSpins = 5 + Math.random() * 4;
+            const targetRotation = startRotation + extraSpins * Math.PI * 2;
+            const startTime = performance.now();
+            let lastSlice = -1;
+
+            const sliceAngle = (Math.PI * 2) / items.length;
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // Плавное замедление (easeOutQuart)
+                const eased = 1 - Math.pow(1 - progress, 4);
+
+                mainRotation = startRotation + (targetRotation - startRotation) * eased;
+                drawWheel('main-wheel', items, mainRotation, colors);
+
+                // Определяем текущий сектор под верхней стрелкой (-PI/2)
+                const normalized = (Math.PI * 1.5 - (mainRotation % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
+                const currentSlice = Math.floor(normalized / sliceAngle) % items.length;
+
+                if (currentSlice !== lastSlice) {
+                    lastSlice = currentSlice;
+                    playTickSound();
+                    const ptr = document.getElementById('main-pointer');
+                    ptr.classList.remove('pointer-tick');
+                    void ptr.offsetWidth;
+                    ptr.classList.add('pointer-tick');
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isMainSpinning = false;
+                    document.getElementById('spin-main-btn').disabled = false;
+
+                    const winner = items[currentSlice];
+                    state.participants[state.activeProfile].pendingItem = winner;
+                    state.participants[state.activeProfile].pendingCategory = state.activeCategory;
+                    state.participants[state.activeProfile].assignedTask = null;
+
+                    playWinSound();
+                    if (typeof confetti === 'function') {
+                        confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+                    }
+                    saveState();
+                    showToast(`Выпало: ${winner}! Теперь крутите рулетку времени ⏱`, 'success');
+                    updateUI();
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // ==========================
+        // ВРАЩЕНИЕ РУЛЕТКИ ВРЕМЕНИ
+        // ==========================
+        function spinTimeWheel() {
+            if (!canEditCurrentWheel()) {
+                showToast('Крутить рулетку времени может только владелец!', 'error');
+                return;
+            }
+            if (isTimeSpinning) return;
+
+            const p = state.participants[state.activeProfile];
+            if (!p.pendingItem) {
+                showToast('Сначала покрутите основную рулетку!', 'warning');
+                return;
+            }
+
+            isTimeSpinning = true;
+            document.getElementById('spin-time-btn').disabled = true;
+
+            const duration = 3600;
+            const startRotation = timeRotation;
+            const extraSpins = 5 + Math.random() * 3;
+            const targetRotation = startRotation + extraSpins * Math.PI * 2;
+            const startTime = performance.now();
+            let lastSlice = -1;
+            const sliceAngle = (Math.PI * 2) / TIME_OPTIONS.length;
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 4);
+
+                timeRotation = startRotation + (targetRotation - startRotation) * eased;
+                drawWheel('time-wheel', TIME_OPTIONS, timeRotation, TIME_COLORS);
+
+                const normalized = (Math.PI * 1.5 - (timeRotation % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
+                const currentSlice = Math.floor(normalized / sliceAngle) % TIME_OPTIONS.length;
+
+                if (currentSlice !== lastSlice) {
+                    lastSlice = currentSlice;
+                    playTickSound();
+                    const ptr = document.getElementById('time-pointer');
+                    ptr.classList.remove('pointer-tick');
+                    void ptr.offsetWidth;
+                    ptr.classList.add('pointer-tick');
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isTimeSpinning = false;
+                    document.getElementById('spin-time-btn').disabled = false;
+
+                    const pickedTime = TIME_OPTIONS[currentSlice];
+                    p.assignedTask = {
+                        category: p.pendingCategory,
+                        item: p.pendingItem,
+                        time: pickedTime
+                    };
+
+                    playWinSound();
+                    if (typeof confetti === 'function') {
+                        confetti({ particleCount: 90, spread: 80, origin: { y: 0.7 } });
+                    }
+                    saveState();
+                    showToast(`Срок определён: ${pickedTime}! Задание зафиксировано.`, 'success');
+                    updateUI();
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // ==========================
+        // УПРАВЛЕНИЕ СПИСКОМ ВАРИАНТОВ
+        // ==========================
+        function handleAddItem(e) {
+            e.preventDefault();
+            if (!canEditCurrentWheel()) {
+                showToast('Нельзя добавлять варианты в чужую рулетку!', 'error');
+                return;
+            }
+            const input = document.getElementById('new-item-input');
+            const val = input.value.trim();
+            if (!val) return;
+
+            state.lists[state.activeProfile][state.activeCategory].push(val);
+            input.value = '';
+            saveState();
+            showToast(`Добавлено: "${val}"`, 'success');
+            updateUI();
+        }
+
+        function removeItem(index) {
+            if (!canEditCurrentWheel()) {
+                showToast('Нельзя удалять варианты из чужой рулетки!', 'error');
+                return;
+            }
+            const removed = state.lists[state.activeProfile][state.activeCategory].splice(index, 1);
+            saveState();
+            showToast(`Удалено: "${removed[0]}"`, 'info');
+            updateUI();
+        }
+
+        // ==========================
+        // ПРЕДЛОЖКА ОТ ЗРИТЕЛЕЙ
+        // ==========================
+        function handleSuggest(e) {
+            e.preventDefault();
+            const target = document.getElementById('suggest-target').value;
+            const category = document.getElementById('suggest-category').value;
+            const title = document.getElementById('suggest-title').value.trim();
+            const author = document.getElementById('suggest-author').value.trim() || 'Анонимный зритель';
+
+            if (!title) return;
+
+            state.suggestions.unshift({
+                id: Date.now(),
+                target,
+                category,
+                title,
+                author
+            });
+
+            document.getElementById('suggest-title').value = '';
+            saveState();
+            showToast(`Вариант «${title}» отправлен в предложку!`, 'success');
+            updateUI();
+        }
+
+        function acceptSuggestion(id) {
+            if (!canEditCurrentWheel()) {
+                showToast('Принимать заявки может только владелец этой рулетки!', 'error');
+                return;
+            }
+            const idx = state.suggestions.findIndex(s => s.id === id);
+            if (idx === -1) return;
+            const s = state.suggestions[idx];
+            state.lists[s.target][s.category].push(s.title);
+            state.suggestions.splice(idx, 1);
+            saveState();
+            showToast(`Принято! «${s.title}» добавлен в рулетку.`, 'success');
+            updateUI();
+        }
+
+        function rejectSuggestion(id) {
+            if (!canEditCurrentWheel()) {
+                showToast('Отклонять заявки может только владелец этой рулетки!', 'error');
+                return;
+            }
+            state.suggestions = state.suggestions.filter(s => s.id !== id);
+            saveState();
+            showToast('Заявка отклонена', 'info');
+            updateUI();
+        }
+
+        // ==========================
+        // СТАТУС «ГОТОВ К СЛЕДУЮЩЕМУ ДЗ»
+        // ==========================
+        function toggleReady() {
+            if (state.role === 'viewer') {
+                showToast('Зритель не может отмечать готовность к ДЗ', 'warning');
+                return;
+            }
+            const me = state.participants[state.role];
+            me.ready = !me.ready;
+
+            // Если ОБА участника готовы — сбрасываем цикл!
+            if (state.participants.me.ready && state.participants.friend.ready) {
+                state.participants.me = { pendingItem: null, pendingCategory: null, assignedTask: null, ready: false };
+                state.participants.friend = { pendingItem: null, pendingCategory: null, assignedTask: null, ready: false };
+
+                playWinSound();
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 140, spread: 100, origin: { y: 0.5 } });
+                }
+                showToast('🎉 Оба участника готовы! Рулетки обновлены — начинается новый раунд!', 'success');
+            } else {
+                const label = state.role === 'me' ? 'Вы' : 'Друг';
+                showToast(me.ready ? `${label}: статус «Готов к следующему дз»!` : `${label}: статус сброшен на «В процессе»`, 'info');
+            }
+            saveState();
+            updateUI();
+        }
+
+        // ==========================
+        // ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+        // ==========================
+        function updateUI() {
+            // 1. Тема фона (для зрителя — нейтрально-тёмная, для авторов — тема активного профиля)
+            const bodyTheme = state.role === 'viewer' ? 'theme-viewer' : `theme-${state.activeProfile}`;
+            document.body.className = `${bodyTheme} text-slate-100 min-h-screen relative`;
+
+            // Показываем кнопку «Ссылки» владельцу (me) и другу (friend)
+            const shareBtn = document.getElementById('share-links-btn');
+            if (shareBtn) {
+                if (state.role === 'me' || state.role === 'friend') shareBtn.classList.remove('hidden');
+                else shareBtn.classList.add('hidden');
+            }
+
+            // 2. Кнопки ролей
+            ['me', 'friend', 'viewer'].forEach(r => {
+                const btn = document.getElementById(`role-btn-${r}`);
+                if (state.role === r) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:bg-white/10';
+                }
+            });
+
+            // 3. Кнопки профиля (Я / Друг)
+            const pMe = document.getElementById('profile-btn-me');
+            const pFr = document.getElementById('profile-btn-friend');
+            pMe.className = state.activeProfile === 'me'
+                ? 'py-3 px-4 rounded-xl font-display text-sm sm:text-base transition flex items-center justify-center gap-2 border border-sky-400 bg-sky-500/25 text-white shadow-[0_0_20px_rgba(56,189,248,0.3)]'
+                : 'py-3 px-4 rounded-xl font-display text-sm sm:text-base transition flex items-center justify-center gap-2 border border-white/10 bg-white/5 text-slate-400 hover:text-white';
+            pFr.className = state.activeProfile === 'friend'
+                ? 'py-3 px-4 rounded-xl font-display text-sm sm:text-base transition flex items-center justify-center gap-2 border border-orange-400 bg-orange-500/25 text-white shadow-[0_0_20px_rgba(249,115,22,0.3)]'
+                : 'py-3 px-4 rounded-xl font-display text-sm sm:text-base transition flex items-center justify-center gap-2 border border-white/10 bg-white/5 text-slate-400 hover:text-white';
+
+            // 4. Кнопки категории (Игры / Контент)
+            const cGames = document.getElementById('cat-btn-games');
+            const cContent = document.getElementById('cat-btn-content');
+            cGames.className = state.activeCategory === 'games'
+                ? 'py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 border border-white/40 bg-white/15 text-white shadow-lg'
+                : 'py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 border border-white/10 bg-white/5 text-slate-400 hover:text-white';
+            cContent.className = state.activeCategory === 'content'
+                ? 'py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 border border-white/40 bg-white/15 text-white shadow-lg'
+                : 'py-3 px-4 rounded-xl font-bold text-sm sm:text-base transition flex items-center justify-center gap-2 border border-white/10 bg-white/5 text-slate-400 hover:text-white';
+
+            // 5. Бейдж доступа
+            const editable = canEditCurrentWheel();
+            const accessBadge = document.getElementById('access-badge');
+            const readonlyPill = document.getElementById('readonly-pill');
+            if (editable) {
+                accessBadge.textContent = 'Можно редактировать';
+                accessBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                readonlyPill.classList.add('hidden');
+            } else {
+                accessBadge.textContent = 'Только просмотр';
+                accessBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                readonlyPill.classList.remove('hidden');
+            }
+
+            // 6. Заголовок колеса и счётчик
+            const items = state.lists[state.activeProfile][state.activeCategory];
+            const catLabel = state.activeCategory === 'games' ? '🎮 Игры' : '🎬 Контент';
+            const profLabel = state.activeProfile === 'me' ? 'Я' : 'Друг';
+            document.getElementById('wheel-title').textContent = `${catLabel} • ${profLabel}`;
+            document.getElementById('items-count-badge').textContent = `${items.length} вариантов`;
+            document.getElementById('list-counter').textContent = items.length;
+
+            // 7. Кнопка вращения основной рулетки
+            const spinBtn = document.getElementById('spin-main-btn');
+            spinBtn.disabled = !editable || isMainSpinning || items.length < 2;
+            document.getElementById('spin-hint').textContent = editable
+                ? 'Нажми, чтобы выбрать жертву для следующей рецензии'
+                : 'Редактирование и запуск доступны только владельцу этой рулетки';
+
+            // 8. Отрисовка основного колеса
+            const colors = state.activeProfile === 'me' ? WHEEL_COLORS_ME : WHEEL_COLORS_FRIEND;
+            drawWheel('main-wheel', items, mainRotation, colors);
+
+            // 9. Выпавший вариант и Рулетка времени
+            const pState = state.participants[state.activeProfile];
+            const pickedCard = document.getElementById('picked-item-card');
+            const timeSection = document.getElementById('time-wheel-section');
+            const finalTaskCard = document.getElementById('final-task-card');
+            const spinTimeBtn = document.getElementById('spin-time-btn');
+
+            if (pState.pendingItem) {
+                pickedCard.classList.remove('hidden');
+                document.getElementById('picked-item-name').textContent = pState.pendingItem;
+                timeSection.classList.remove('hidden');
+                spinTimeBtn.disabled = !editable || isTimeSpinning;
+                drawWheel('time-wheel', TIME_OPTIONS, timeRotation, TIME_COLORS);
+            } else {
+                pickedCard.classList.add('hidden');
+                timeSection.classList.add('hidden');
+            }
+
+            if (pState.assignedTask) {
+                finalTaskCard.classList.remove('hidden');
+                const tCat = pState.assignedTask.category === 'games' ? 'Игра' : 'Контент';
+                document.getElementById('final-task-text').textContent =
+                    `${tCat}: ${pState.assignedTask.item} — Срок: ${pState.assignedTask.time}`;
+            } else {
+                finalTaskCard.classList.add('hidden');
+            }
+
+            // 10. Статус цикла (оба участника)
+            ['me', 'friend'].forEach(u => {
+                const uData = state.participants[u];
+                const badge = document.getElementById(`status-badge-${u}`);
+                const summary = document.getElementById(`task-summary-${u}`);
+
+                if (uData.ready) {
+                    badge.textContent = 'Готов';
+                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                } else {
+                    badge.textContent = 'В процессе';
+                    badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                }
+
+                if (uData.assignedTask) {
+                    const tCat = uData.assignedTask.category === 'games' ? 'Игра' : 'Контент';
+                    summary.textContent = `${tCat}: ${uData.assignedTask.item} (${uData.assignedTask.time})`;
+                } else if (uData.pendingItem) {
+                    summary.textContent = `Выпало: ${uData.pendingItem} (ожидает срок)`;
+                } else {
+                    summary.textContent = 'Задание ещё не выпало';
+                }
+            });
+
+            const readyBtn = document.getElementById('ready-btn');
+            const readyText = document.getElementById('ready-btn-text');
+            if (state.role === 'viewer') {
+                readyBtn.disabled = true;
+                readyText.textContent = 'Только для авторов';
+            } else {
+                readyBtn.disabled = false;
+                readyText.textContent = state.participants[state.role].ready
+                    ? 'Я готов! (отменить)'
+                    : 'Готов к следующему дз';
+            }
+
+            // 11. Форма добавления и список вариантов
+            const addForm = document.getElementById('add-item-form');
+            const lockedMsg = document.getElementById('edit-locked-msg');
+            if (editable) {
+                addForm.classList.remove('hidden');
+                lockedMsg.classList.add('hidden');
+            } else {
+                addForm.classList.add('hidden');
+                lockedMsg.classList.remove('hidden');
+                document.getElementById('edit-locked-text').textContent = state.role === 'viewer'
+                    ? 'Зрители не могут менять список. Предложите вариант в форме ниже!'
+                    : 'Вы не можете вмешиваться в рулетку другого участника.';
+            }
+
+            const listEl = document.getElementById('items-list');
+            listEl.innerHTML = '';
+            if (items.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-xs text-slate-500 py-6">Список пуст. Добавьте первый вариант!</div>';
+            } else {
+                items.forEach((item, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-black/30 hover:bg-black/45 border border-white/10 rounded-xl px-3.5 py-2.5 transition';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: ${colors[idx % colors.length]}"></span>
+                            <span class="text-sm text-slate-100 truncate">${escapeHtml(item)}</span>
+                        </div>
+                        ${editable ? `
+                        <button onclick="removeItem(${idx})" class="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition shrink-0" title="Удалить">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>` : ''}
+                    `;
+                    listEl.appendChild(row);
+                });
+            }
+
+            // 12. Предложка (входящие заявки)
+            const filteredSuggestions = state.suggestions.filter(
+                s => s.target === state.activeProfile && s.category === state.activeCategory
+            );
+            document.getElementById('inbox-badge').textContent = filteredSuggestions.length;
+            const sugList = document.getElementById('suggestions-list');
+            sugList.innerHTML = '';
+
+            if (filteredSuggestions.length === 0) {
+                sugList.innerHTML = '<div class="text-center text-xs text-slate-500 py-5">Пока нет новых предложений для этого раздела.</div>';
+            } else {
+                filteredSuggestions.forEach(s => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-black/35 border border-white/10 rounded-xl p-3 flex flex-col gap-2';
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="text-sm font-bold text-white">${escapeHtml(s.title)}</div>
+                                <div class="text-[11px] text-slate-400">От: ${escapeHtml(s.author)}</div>
+                            </div>
+                        </div>
+                        ${editable ? `
+                        <div class="flex gap-2 pt-1">
+                            <button onclick="acceptSuggestion(${s.id})" class="flex-1 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-1">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i> Принять
+                            </button>
+                            <button onclick="rejectSuggestion(${s.id})" class="flex-1 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 text-rose-300 text-xs font-semibold transition flex items-center justify-center gap-1">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i> Отклонить
+                            </button>
+                        </div>` : `<div class="text-[11px] text-slate-500 italic">Ожидает решения владельца</div>`}
+                    `;
+                    sugList.appendChild(card);
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Инициализация при загрузке
+        window.onload = function () {
+            loadState();
+            state.role = getRoleFromURL();
+            if (state.role === 'me' || state.role === 'friend') {
+                state.activeProfile = state.role;
+            }
+
+            // Мгновенное переключение роли при изменении hash (#role=...)
+            window.addEventListener('hashchange', () => {
+                const newRole = getRoleFromURL();
+                if (newRole !== state.role) {
+                    state.role = newRole;
+                    if (newRole === 'me' || newRole === 'friend') {
+                        state.activeProfile = newRole;
+                    }
+                    const roleNames = {
+                        me: 'Режим: Я (Владелец)',
+                        friend: 'Режим: Друг (Соавтор)',
+                        viewer: 'Режим: Зритель (только просмотр и предложка)'
+                    };
+                    showToast(roleNames[newRole], 'info');
+                    updateUI();
+                }
+            });
+
+            updateUI();
+            if (typeof window.__initCloudSync === 'function') {
+                window.__initCloudSync();
+            }
+        };
+    </script>
+
+    <!-- Firebase SDK (Cloud Firestore + Auth) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.__initCloudSync = async function () {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    setCloudStatus(false, 'Локально');
+                    return;
+                }
+
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = JSON.parse(__firebase_config);
+
+                const app = initializeApp(firebaseConfig);
+                const db = getFirestore(app);
+                const auth = getAuth(app);
+
+                // RULE 3: Сначала выполняем авторизацию
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const user = auth.currentUser;
+                if (!user) {
+                    setCloudStatus(false, 'Нет доступа');
+                    return;
+                }
+
+                // RULE 1: Строгий путь для общих данных
+                const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'roulette_state', 'main');
+
+                // Функция сохранения в облако
+                cloudSaveHandler = async (payload) => {
+                    if (!auth.currentUser) return;
+                    try {
+                        await setDoc(stateDocRef, payload, { merge: true });
+                    } catch (err) {
+                        console.error('Ошибка сохранения в Firestore:', err);
+                        showToast('Ошибка синхронизации с облаком', 'error');
+                    }
+                };
+
+                // Подписка на изменения в реальном времени с обработчиком ошибок
+                onSnapshot(
+                    stateDocRef,
+                    (snapshot) => {
+                        cloudSyncReady = true;
+                        setCloudStatus(true, 'Онлайн');
+                        if (snapshot.exists()) {
+                            applyCloudState(snapshot.data());
+                        } else {
+                            // Если документ ещё не создан — сохраняем стартовое состояние
+                            saveState();
+                        }
+                    },
+                    (error) => {
+                        console.error('Ошибка подписки Firestore:', error);
+                        setCloudStatus(false, 'Ошибка сети');
+                    }
+                );
+            } catch (err) {
+                console.error('Ошибка инициализации Firebase:', err);
+                setCloudStatus(false, 'Офлайн');
+            }
+        };
+    </script>
+</body>
+</html>
