@@ -58,3 +58,22 @@ body.sovin,body.sovin *{font-family:Sovin,Neucha,cursive!important}
 .duet{padding-top:30px}
 .vol{display:inline-flex;align-items:center;gap:8px;background:var(--paper);color:var(--dark);border:2px solid var(--dark);border-radius:30px;padding:6px 16px;font-weight:800}
 .vol input{width:120px;padding:0;accent-color:#a32a40}
+@font-face{font-family:Castle;src:url(chopich-font.otf?v=7);font-display:swap}
+body::after{content:"";position:fixed;inset:0;z-index:-2;background:url(castle.jpg?v=7) 70% bottom/cover;opacity:0;transition:opacity 1s}
+body.chopich{background-color:#152338}
+body.chopich::after{opacity:1}
+body.chopich,body.chopich *{font-family:Castle,Rubik,sans-serif!important}
+body.chopich h1,body.chopich h2,body.chopich h3,body.chopich p{text-shadow:0 3px 0 #1b0f22,0 0 8px #000}
+body.chopich h1{color:#ffe26a}
+body.chopich button,body.chopich .tg{background:linear-gradient(#ff6a55,#d0202f 55%,#a10f24);color:#fff;border:3px solid #ffd23f;border-radius:16px;box-shadow:0 6px 0 #5c0a16,0 9px 14px #0009,inset 0 3px 0 #fff6;text-shadow:0 2px 0 #3b0009}
+body.chopich button.on{background:linear-gradient(#66e08a,#1f9a50 55%,#0f6b35);box-shadow:0 6px 0 #073f1e,0 0 18px #ffe26a}
+body.chopich button:active{transform:translateY(4px);box-shadow:0 2px 0 #5c0a16}
+body.chopich .card,body.chopich .vol{background:#1d1430e8;color:var(--ink);border:3px solid #ffd23f;box-shadow:0 0 0 4px #4a2f66,0 10px 24px #000a}
+body.chopich input,body.chopich select{border:3px solid #ffd23f;background:#fff3dc;color:var(--dark)}
+body.chopich .floor{background:repeating-linear-gradient(90deg,#8d6a72 0 46px,#3a2634 46px 50px)}
+#stars{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1s}
+body.chopich #stars{opacity:1}
+#stars i{position:absolute;top:-10px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #fff3a0;animation:fall linear infinite}
+@keyframes fall{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{opacity:.35}70%{opacity:1}100%{transform:translate(-18vw,105vh);opacity:0}}
+.sug{flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){#stars{display:none}}

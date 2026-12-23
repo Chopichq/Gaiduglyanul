@@ -2,12 +2,18 @@
   "rules": {
     "wheels": {
       ".read": true,
-      "chopich": { ".write": "auth.uid === 'UID_SOVIN'" },
-      "sovin": { ".write": "auth.uid === 'UID_CHOPICH'" }
+      "chopich": {
+        ".write": "auth.uid === 'UID_SOVIN'",
+        "$bucket": { "$key": { ".write": "auth.uid === 'UID_CHOPICH' && !data.exists() && newData.exists() && root.child('suggestions').child($key).child('to').val().matches(/^(chopich|both)$/)" } }
+      },
+      "sovin": {
+        ".write": "auth.uid === 'UID_CHOPICH'",
+        "$bucket": { "$key": { ".write": "auth.uid === 'UID_SOVIN' && !data.exists() && newData.exists() && root.child('suggestions').child($key).child('to').val().matches(/^(sovin|both)$/)" } }
+      }
     },
     "state": {
       ".read": true,
-      "deadline": { ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'" },
+      "deadlines": { "chopich": { ".write": "auth.uid === 'UID_CHOPICH'" }, "sovin": { ".write": "auth.uid === 'UID_SOVIN'" } },
       "swap": {
         "chopich": {
           ".write": "auth.uid === 'UID_CHOPICH' && newData.exists()",
@@ -32,7 +38,7 @@
     "suggestions": {
       ".read": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'",
       "$id": {
-        ".write": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN' || (!data.exists() && newData.exists())",
+        ".write": "(!data.exists() && newData.exists()) || (data.child('to').val() === 'both' && auth != null) || (auth.uid === 'UID_CHOPICH' && data.child('to').val() === 'chopich') || (auth.uid === 'UID_SOVIN' && data.child('to').val() === 'sovin')",
         ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && newData.child('to').val().matches(/^(chopich|sovin)$/) && newData.child('format').val().matches(/^(game|film|serial|cartoon|video)$/)"
       }
     }

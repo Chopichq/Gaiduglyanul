@@ -40,7 +40,7 @@ const COLORS = {chopich:['#e7668f','#fbe3c4','#8e3f78','#f6a6bd'], sovin:['#e58a
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
-const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=6`; i.alt = ''; return i; };
+const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=7`; i.alt = ''; return i; };
 
 /* ---------- данные: Firebase или локальный режим ---------- */
 const data = {wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
@@ -71,15 +71,15 @@ function connect() {
 
 /* ---------- тексты «Закулисья» ---------- */
 const STORY = {
-viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=6" alt="Чопич">
-<div class="words"><h2>Суть какая. Суть такая!</h2>
-<p>Добро пожаловать за кулисы — заходите, устраивайтесь поудобнее. Два очень добрых и честных критика уже собрались здесь, чтобы принимать ваши заявки на самый разный контент.</p>
+viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=7" alt="Чопич">
+<div class="words"><h2>Суть какая. Суть такая</h2>
+<p>Добро пожаловать за кулисы. Два очень добрых и честных критика уже собрались здесь, чтобы принимать ваши заявки на самый разный контент.</p>
 <p>Предлагайте всё, что душе угодно. Вдруг именно ваш вариант выиграет в этом аукционе и подарит кому-то из нас незабываемую неделю эрудированного времяпровождения.</p>
 <p>Важно учесть одно: пока один доброволец что-то смотрит, второй обязательно во что-то играет. Со временем мы меняемся ролями и с удовольствием делимся впечатлениями от ваших вариантов.</p>
 <p>Посмотреть рецензии можно вот здесь:<br><a href="https://t.me/+wH1JeVKWQa1hYjUy" target="_blank" rel="noopener">https://t.me/+wH1JeVKWQa1hYjUy</a></p></div>
-<img class="buddy right" src="avatar-sovin.jpg?v=6" alt="Совин"></div>`,
+<img class="buddy right" src="avatar-sovin.jpg?v=7" alt="Совин"></div>`,
 sovin:`<h2>Важная информация от чопич кью <span class="bang">!</span><span class="bang">!</span></h2>
-<p>Поскольку ты не только независимый критик со своим авторским стилем, но и администратор канала «Гайдуляндия», любезно прошу соблюдать следующие требования. Твоя должность требует немногого.</p>
+<p>Поскольку ты не только независимый критик со своим авторским стилем, но и администратор канала «Гайдуглянул», любезно прошу соблюдать следующие требования. Твоя должность требует немногого.</p>
 <p>Писать рецензии можешь, когда только пожелаешь.</p>
 <p>Для добротного оформления и соблюдения порядка в канале в своей рецензии в самом начале выделяй название того, что сейчас посмотрел, и через меню форматирования Telegram помечай его как ссылку. Ссылку оставляй соответствующую, то есть ту, которая ведёт на официальную страницу игры/фильма/сериала.</p>
 <p>В конце рецензии помечай #кино #сирик #мульт #видос #игра в зависимости от выпавшего варианта.</p>
@@ -93,11 +93,45 @@ const vote = w => (data.state.swap || {})[w] || 0;
 const round = () => Math.min(vote('chopich'), vote('sovin'));
 const gamesFor = () => { const base = data.state.gamesFor || 'chopich'; return round() % 2 ? OTHER[base] : base; };
 const fmtOf = w => gamesFor() === w ? 'game' : 'film';
-const entries = w => Object.entries((data.wheels[w] || {})[fmtOf(w)] || {});
+const allIn = w => Object.entries((data.wheels[w] || {})[fmtOf(w)] || {});
+const waits = v => v.after !== undefined && round() <= v.after;
+const entries = w => allIn(w).filter(e => !waits(e[1]));
+const later = w => Object.values(data.wheels[w] || {}).flatMap(b => Object.values(b)).map(item)
+  .filter(v => waits(v) || bucket(v.cat || fmtOf(w)) !== fmtOf(w)).length;
 const wheels = {};
 let focus = ME || 'chopich', tab = 'stage';
 
+function drawCastle(w) {
+  const c = wheels[w].canvas, g = c.getContext('2d'), items = wheels[w].spin || entries(w).map(e => item(e[1]).title);
+  const n = items.length || 1, seg = 2*Math.PI/n, tick = Math.floor(performance.now()/450);
+  const disc = (r, fill, x = 0, y = 0) => { g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle = fill; g.fill(); };
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,800,800); g.translate(400,400);
+  for (let i = 0; i < 16; i++) { g.save(); g.rotate(i*Math.PI/8); g.beginPath(); g.moveTo(-22,-370); g.lineTo(0,-400); g.lineTo(22,-370); g.fillStyle = '#b9a6d6'; g.fill(); g.restore(); }
+  disc(380,'#35283f'); const gold = g.createLinearGradient(-370,-370,370,370);
+  gold.addColorStop(0,'#fff0a0'); gold.addColorStop(.5,'#d99a1c'); gold.addColorStop(1,'#ffe26a'); disc(362,gold); disc(344,'#35283f');
+  g.save(); g.rotate(wheels[w].rot);
+  const col = ['#d92b3a','#1f8a4c','#6b2fa0','#e8a317','#1769c4'];
+  for (let i = 0; i < n; i++) {
+    g.beginPath(); g.moveTo(0,0); g.arc(0,0,312,i*seg,(i+1)*seg); g.fillStyle = col[n % 5 === 1 && i === n-1 ? 2 : i % 5]; g.fill();
+    g.lineWidth = 4; g.strokeStyle = '#ffe26a'; g.stroke();
+    g.save(); g.rotate((i+.5)*seg); g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `${n > 14 ? 22 : 32}px Castle, Rubik`;
+    const t = items[i] || 'Пока пусто', short = t.length > 18 ? t.slice(0,17) + '…' : t;
+    g.lineWidth = 6; g.strokeStyle = '#1b0f22'; g.strokeText(short,292,0); g.fillStyle = '#fff'; g.fillText(short,292,0); g.restore();
+  }
+  g.restore();
+  g.beginPath(); for (let i = 0; i <= 160; i++) { const a = i*Math.PI/80, r = 328 + 7*Math.sin(i*Math.PI/4); g.lineTo(r*Math.cos(a), r*Math.sin(a)); }
+  g.lineWidth = 4; g.strokeStyle = '#1d5b32'; g.stroke();
+  const lamps = ['#ff4b4b','#ffe14d','#4dff88','#4dc3ff','#ff6bf0'];
+  for (let i = 0; i < 40; i++) { const a = i*Math.PI/20, lit = (i + tick) % 3 !== 0;
+    g.shadowColor = lamps[i % 5]; g.shadowBlur = lit ? 24 : 0; g.globalAlpha = lit ? 1 : .4;
+    disc(lit ? 11 : 9, lamps[i % 5], 328*Math.cos(a), 328*Math.sin(a)); }
+  g.shadowBlur = 0; g.globalAlpha = 1;
+  g.beginPath(); g.moveTo(-34,-398); g.lineTo(34,-398); g.lineTo(0,-304); g.closePath();
+  g.fillStyle = gold; g.fill(); g.lineWidth = 7; g.strokeStyle = '#7a1220'; g.stroke();
+}
+setInterval(() => { if (wheels.chopich && !wheels.chopich.busy) drawCastle('chopich'); }, 450);
 function draw(w) {
+  if (w === 'chopich') return drawCastle(w);
   const c = wheels[w].canvas, g = c.getContext('2d'), R = 400, col = COLORS[w];
   const items = wheels[w].spin || entries(w).map(e => item(e[1]).title), n = items.length || 1, seg = 2 * Math.PI / n;
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,800,800); g.translate(R,R);
@@ -169,18 +203,20 @@ function info(w) {
     if (ME && ME !== w && allowed()) li.append(btn('Убрать', () => write(`wheels/${w}/${fmt}/${key}`, null)));
     return li;
   }), 'Вариантов пока нет'));
+  if (later(w)) items.append(el('p', `Ждут следующего колеса: ${later(w)}`));
   box.replaceChildren(card, items);
 }
 const allowed = () => !LIVE || !!user;
 
 function render() {
   if (!wheels.chopich) return;
-  document.body.className = focus === 'sovin' ? 'sovin' : '';
+  document.body.className = focus;
   syncMusic();
   if ($('#sugTitle')) $('#sugTitle').textContent = 'Предложить вариант ' + (focus === 'sovin' ? 'Совину' : 'Чопичу');
   $('#note').textContent = note || (LIVE ? '' : 'Локальный режим: изменения видны только в этом браузере.');
-  const d = data.state.deadline;
-  $('#deadline').textContent = d ? 'Дедлайн рецензий: ' + d.split('-').reverse().join('.') : 'Дедлайн пока не назначен';
+  const d = (data.state.deadlines || {})[focus];
+  $('#deadline').textContent = `${NAME[focus]}, дедлайн рецензии: ` + (d ? d.split('-').reverse().join('.') : 'пока не назначен');
+  if ($('#date')) $('#date').value = d || '';
   $('#stageTab').hidden = tab !== 'stage'; $('#story').hidden = tab !== 'story'; $('#inboxTab').hidden = tab !== 'inbox';
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('on', b.dataset.who === focus));
@@ -203,18 +239,21 @@ function panel() {
   const mine = vote(ME) > round(), theirs = vote(OTHER[ME]) > round();
   $('#swap').textContent = mine ? 'Ваш голос принят 1/2 (отменить)' : `Поменяться ролями ${theirs ? 1 : 0}/2`;
   $('#swap').classList.toggle('on', mine || theirs);
-  const him = OTHER[ME], all = Object.entries(data.suggestions);
+  const all = Object.entries(data.suggestions);
   $('[data-tab=inbox]').textContent = `Предложка (${all.length})`;
   $('#inbox').replaceChildren(list(all.map(([key, v]) => {
-    const li = el('li'), acts = el('span', null, 'row');
-    li.append(el('span', `${v.title} (${FMT[v.format].toLowerCase()}, для: ${v.to === 'both' ? 'обоих' : NAME[v.to]})`));
-    if (v.to !== ME) {
-      const b = bucket(v.format);
-      acts.append(btn(b === fmtOf(him) ? 'В колесо: ' + NAME[him] : 'На следующий раунд: ' + NAME[him], () =>
-        add(`wheels/${him}/${b}`, {title:v.title, cat:v.format}).then(() =>
-          v.to === 'both' ? write(`suggestions/${key}/to`, ME) : write('suggestions/' + key, null))));
-    } else acts.append(el('small', 'Добавить может только ' + NAME[him]));
-    acts.append(btn('Удалить', () => write('suggestions/' + key, null)));
+    const li = el('li', null, 'sug'), acts = el('span', null, 'row');
+    li.append(el('span', `${v.title} (${FMT[v.format].toLowerCase()}, для: ${NAME[v.to] || 'обоих'}), от: ${v.name || 'аноним'}`));
+    if (v.to === ME || v.to === 'both') {
+      const b = bucket(v.format), fits = b === fmtOf(ME);
+      const take = next => {
+        const it = {title:v.title, cat:v.format};
+        if (next && fits) it.after = round();
+        write(`wheels/${ME}/${b}/${key}`, it).then(() => write('suggestions/' + key, null));
+      };
+      if (fits) acts.append(btn('Принять сейчас', () => take(false)));
+      acts.append(btn('На следующее колесо', () => take(true)), btn('Удалить', () => write('suggestions/' + key, null)));
+    } else acts.append(el('small', 'Принять может только ' + NAME[v.to]));
     li.append(acts); return li;
   }), 'Предложка пуста'));
 }
@@ -259,12 +298,15 @@ function buildSuggest() {
   const format = field('select', 'Формат', Object.entries(FMT));
   const title = field('input', 'Название игры или фильма'); title.maxLength = 100;
   let sentAt = 0;
-  row.append(format, title, btn('Отправить в предложку', () => {
+  const who = field('input', 'Ваше имя (необязательно)'); who.maxLength = 30;
+  try { who.value = localStorage.getItem('viewerName') || ''; } catch (e) {}
+  row.append(who, format, title, btn('Отправить в предложку', () => {
     const t = title.value.trim();
     if (t.length < 2) return msg.textContent = 'Напишите название.';
     if (Date.now() - sentAt < 30000) return msg.textContent = 'Подождите полминуты перед следующим вариантом.';
-    add('suggestions', {to:focus, format:format.value, title:t, at:Date.now()}).then(() => {
+    add('suggestions', {to:focus, format:format.value, title:t, name:who.value.trim(), at:Date.now()}).then(() => {
       sentAt = Date.now(); title.value = '';
+      try { localStorage.setItem('viewerName', who.value.trim()); } catch (e) {}
       msg.textContent = LIVE ? 'Отправлено. Авторы увидят вариант в кабинете.' : 'Сохранено только в этом браузере: Firebase ещё не настроен.';
     }, () => msg.textContent = 'Не отправилось. Попробуйте позже.');
   }));
@@ -290,13 +332,18 @@ function buildPanel() {
   }));
   addCard.append(el('h3', 'Задание для: ' + NAME[him]), row);
   const round = el('div', null, 'card row'), date = field('input', 'Дедлайн'); date.type = 'date';
-  date.onchange = () => write('state/deadline', date.value || null);
+  date.id = 'date'; date.onchange = () => write('state/deadlines/' + ME, date.value || null);
   const swap = btn('', () => write('state/swap/' + ME, vote(ME) > round() ? round() : round() + 1));
   swap.id = 'swap';
-  round.append(el('b', 'Дедлайн'), date, swap);
+  round.append(el('b', 'Мой дедлайн'), date, swap);
   p.append(addCard, round);
   $('#stageTab').append(login, p);
 }
 build(); connect();
 document.fonts.ready.then(render);
 document.fonts.load('30px Sovin').then(render, () => {});
+document.fonts.load('30px Castle').then(render, () => {});
+const sky = el('div'); sky.id = 'stars'; sky.setAttribute('aria-hidden', 'true');
+for (let i = 0; i < 45; i++) { const st = el('i'), size = 2 + Math.random()*5;
+  st.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;animation-duration:${6+Math.random()*10}s;animation-delay:-${Math.random()*16}s`; sky.append(st); }
+document.body.append(sky);
