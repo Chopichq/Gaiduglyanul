@@ -45,7 +45,8 @@ const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=
 /* ---------- данные: Firebase или локальный режим ---------- */
 const data = {wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
 const LIVE = !!(window.FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
-let db, user = null, note = '';
+let db, auth, user = null, note = '';
+const UIDS = {chopich:'6FCCxccKgiOxaCsMHbyCvbQtlLj2', sovin:'AM0XPcZwumOQ0bQFQrvYRne8pWH2'};
 const fail = e => { note = 'Ошибка Firebase: ' + e.message; render(); };
 function write(path, val) {
   if (LIVE) return db.ref(path).set(val).catch(e => { fail(e); throw e; });
@@ -61,10 +62,12 @@ function connect() {
     const load = () => { try { Object.assign(data, JSON.parse(localStorage.getItem('roulette3')) || {}); } catch (e) {} render(); };
     addEventListener('storage', load); return load();
   }
-  firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database();
+  const app = ME ? firebase.initializeApp(FIREBASE_CONFIG, ME) : firebase.initializeApp(FIREBASE_CONFIG);
+  db = app.database(); if (ME) auth = app.auth();
   const listen = k => db.ref(k).on('value', s => { data[k] = s.val() || {}; render(); }, fail);
   ['wheels','last','status','state'].forEach(listen);
-  if (ME) firebase.auth().onAuthStateChanged(u => {
+  if (ME) auth.onAuthStateChanged(u => {
+    if (u && u.uid !== UIDS[ME]) { note = `${u.email} не подходит: это кабинет, где входит ${NAME[ME]}.`; auth.signOut(); return; }
     user = u; if (u) listen('suggestions'); else db.ref('suggestions').off(); render();
   });
 }
@@ -368,7 +371,7 @@ function buildPanel() {
   const msg = el('b'); msg.setAttribute('role', 'status'); msg.style.flexBasis = '100%';
   const enter = btn('Войти', () => {
     msg.textContent = 'Входим…';
-    firebase.auth().signInWithEmailAndPassword(mail.value.trim(), pass.value).then(() => { msg.textContent = ''; note = ''; render(); }, e => {
+    auth.signInWithEmailAndPassword(mail.value.trim(), pass.value).then(() => { msg.textContent = ''; note = ''; render(); }, e => {
       const why = {'auth/invalid-credential':'Неверная почта или пароль.', 'auth/wrong-password':'Неверный пароль.',
         'auth/user-not-found':'Такой почты нет.', 'auth/invalid-email':'Почта написана с ошибкой.',
         'auth/too-many-requests':'Слишком много попыток, подождите несколько минут.', 'auth/network-request-failed':'Нет связи с Firebase: проверьте интернет или VPN.'};
@@ -397,6 +400,7 @@ function buildPanel() {
   swap.id = 'swap';
   swapCard.append(el('b', 'Мой дедлайн'), date, swap);
   p.append(addCard, swapCard);
+  if (LIVE) p.append(btn('Выйти из кабинета', () => auth.signOut()));
   $('#stageTab').append(login, p);
 }
 build(); connect();
