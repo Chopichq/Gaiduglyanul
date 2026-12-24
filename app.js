@@ -22,7 +22,7 @@ function syncMusic() {
 }
 addEventListener('click', () => syncMusic());
 music.addEventListener('ended', () => { spinning = false; syncMusic(); });
-function playSpin() { wanted = true; music.muted = !soundOn; music.currentTime = 0; spinning = true; syncMusic(); music.play().catch(() => { spinning = false; syncMusic(); }); }
+function playSpin() { wanted = true; music.muted = !soundOn; music.currentTime = 0; music.volume = 1; spinning = true; syncMusic(); music.play().catch(() => { spinning = false; syncMusic(); }); }
 addEventListener('pointerdown', () => {
   music.muted = true;
   music.play().then(() => { if (!wanted) music.pause(); music.muted = !soundOn; }).catch(() => {});
@@ -40,7 +40,7 @@ const COLORS = {chopich:['#e7668f','#fbe3c4','#8e3f78','#f6a6bd'], sovin:['#e58a
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
-const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=7`; i.alt = ''; return i; };
+const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=8`; i.alt = ''; return i; };
 
 /* ---------- данные: Firebase или локальный режим ---------- */
 const data = {wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
@@ -71,13 +71,13 @@ function connect() {
 
 /* ---------- тексты «Закулисья» ---------- */
 const STORY = {
-viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=7" alt="Чопич">
-<div class="words"><h2>Суть какая. Суть такая</h2>
-<p>Добро пожаловать за кулисы. Два очень добрых и честных критика уже собрались здесь, чтобы принимать ваши заявки на самый разный контент.</p>
+viewer:`<div class="duet"><img class="buddy left" src="avatar-chopich.jpg?v=8" alt="Чопич">
+<div class="words"><h2>Суть какая.</h2>
+<p>Два очень добрых и честных критика уже собрались здесь, чтобы принимать ваши заявки на самый разный контент.</p>
 <p>Предлагайте всё, что душе угодно. Вдруг именно ваш вариант выиграет в этом аукционе и подарит кому-то из нас незабываемую неделю эрудированного времяпровождения.</p>
-<p>Важно учесть одно: пока один доброволец что-то смотрит, второй обязательно во что-то играет. Со временем мы меняемся ролями и с удовольствием делимся впечатлениями от ваших вариантов.</p>
+<p>Важно учесть одно: пока один доброволец что-то смотрит, второй обязательно во что-то играет. Со временем мы меняемся ролями и с удовольствием делимся впечатлениями после ознакомления с предложенными вами вариантами.</p>
 <p>Посмотреть рецензии можно вот здесь:<br><a href="https://t.me/+wH1JeVKWQa1hYjUy" target="_blank" rel="noopener">https://t.me/+wH1JeVKWQa1hYjUy</a></p></div>
-<img class="buddy right" src="avatar-sovin.jpg?v=7" alt="Совин"></div>`,
+<img class="buddy right" src="avatar-sovin.jpg?v=8" alt="Совин"></div>`,
 sovin:`<h2>Важная информация от чопич кью <span class="bang">!</span><span class="bang">!</span></h2>
 <p>Поскольку ты не только независимый критик со своим авторским стилем, но и администратор канала «Гайдуглянул», любезно прошу соблюдать следующие требования. Твоя должность требует немногого.</p>
 <p>Писать рецензии можешь, когда только пожелаешь.</p>
@@ -101,58 +101,105 @@ const later = w => Object.values(data.wheels[w] || {}).flatMap(b => Object.value
 const wheels = {};
 let focus = ME || 'chopich', tab = 'stage';
 
-function drawCastle(w) {
-  const c = wheels[w].canvas, g = c.getContext('2d'), items = wheels[w].spin || entries(w).map(e => item(e[1]).title);
-  const n = items.length || 1, seg = 2*Math.PI/n, tick = Math.floor(performance.now()/450);
-  const disc = (r, fill, x = 0, y = 0) => { g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle = fill; g.fill(); };
-  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,800,800); g.translate(400,400);
-  for (let i = 0; i < 16; i++) { g.save(); g.rotate(i*Math.PI/8); g.beginPath(); g.moveTo(-22,-370); g.lineTo(0,-400); g.lineTo(22,-370); g.fillStyle = '#b9a6d6'; g.fill(); g.restore(); }
-  disc(380,'#35283f'); const gold = g.createLinearGradient(-370,-370,370,370);
-  gold.addColorStop(0,'#fff0a0'); gold.addColorStop(.5,'#d99a1c'); gold.addColorStop(1,'#ffe26a'); disc(362,gold); disc(344,'#35283f');
-  g.save(); g.rotate(wheels[w].rot);
-  const col = ['#d92b3a','#1f8a4c','#6b2fa0','#e8a317','#1769c4'];
-  for (let i = 0; i < n; i++) {
-    g.beginPath(); g.moveTo(0,0); g.arc(0,0,312,i*seg,(i+1)*seg); g.fillStyle = col[n % 5 === 1 && i === n-1 ? 2 : i % 5]; g.fill();
-    g.lineWidth = 4; g.strokeStyle = '#ffe26a'; g.stroke();
-    g.save(); g.rotate((i+.5)*seg); g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = `${n > 14 ? 22 : 32}px Castle, Rubik`;
-    const t = items[i] || 'Пока пусто', short = t.length > 18 ? t.slice(0,17) + '…' : t;
-    g.lineWidth = 6; g.strokeStyle = '#1b0f22'; g.strokeText(short,292,0); g.fillStyle = '#fff'; g.fillText(short,292,0); g.restore();
-  }
-  g.restore();
-  g.beginPath(); for (let i = 0; i <= 160; i++) { const a = i*Math.PI/80, r = 328 + 7*Math.sin(i*Math.PI/4); g.lineTo(r*Math.cos(a), r*Math.sin(a)); }
-  g.lineWidth = 4; g.strokeStyle = '#1d5b32'; g.stroke();
-  const lamps = ['#ff4b4b','#ffe14d','#4dff88','#4dc3ff','#ff6bf0'];
-  for (let i = 0; i < 40; i++) { const a = i*Math.PI/20, lit = (i + tick) % 3 !== 0;
-    g.shadowColor = lamps[i % 5]; g.shadowBlur = lit ? 24 : 0; g.globalAlpha = lit ? 1 : .4;
-    disc(lit ? 11 : 9, lamps[i % 5], 328*Math.cos(a), 328*Math.sin(a)); }
-  g.shadowBlur = 0; g.globalAlpha = 1;
-  g.beginPath(); g.moveTo(-34,-398); g.lineTo(34,-398); g.lineTo(0,-304); g.closePath();
-  g.fillStyle = gold; g.fill(); g.lineWidth = 7; g.strokeStyle = '#7a1220'; g.stroke();
-}
-setInterval(() => { if (wheels.chopich && !wheels.chopich.busy) drawCastle('chopich'); }, 450);
 function draw(w) {
-  if (w === 'chopich') return drawCastle(w);
-  const c = wheels[w].canvas, g = c.getContext('2d'), R = 400, col = COLORS[w];
-  const items = wheels[w].spin || entries(w).map(e => item(e[1]).title), n = items.length || 1, seg = 2 * Math.PI / n;
-  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,800,800); g.translate(R,R);
+  const c = wheels[w].canvas, g = c.getContext('2d'), castle = w === 'chopich';
+  const items = wheels[w].spin || entries(w).map(e => item(e[1]).title);
+  const n = items.length || 1, seg = 2*Math.PI/n, R = castle ? 316 : 352;
   const disc = (r, fill, x = 0, y = 0) => { g.beginPath(); g.arc(x,y,r,0,7); g.fillStyle = fill; g.fill(); };
-  if (w === 'sovin') for (let i = 0; i < 28; i++) { g.save(); g.rotate(i*Math.PI/14); g.fillStyle = '#c99a45'; g.fillRect(-17,-396,34,40); g.restore(); }
-  disc(w === 'sovin' ? 372 : 395, w === 'sovin' ? '#8c6529' : '#8e1f48');
-  g.save(); g.rotate(wheels[w].rot);
-  for (let i = 0; i < n; i++) {
-    g.beginPath(); g.moveTo(0,0); g.arc(0,0,350,i*seg,(i+1)*seg);
-    const fill = col[n % 4 === 1 && i === n-1 ? 2 : i % 4]; g.fillStyle = fill; g.fill();
+  const grad = (stops, a, b) => { const q = g.createLinearGradient(a,a,b,b); stops.forEach((col, i) => q.addColorStop(i/(stops.length-1), col)); return q; };
+  const radial = (inner, outer) => { const q = g.createRadialGradient(0,0,60,0,0,R); q.addColorStop(0,inner); q.addColorStop(1,outer); return q; };
+  const poly = (pts, fill, line, width = 4) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath();
+    g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = width; g.lineJoin = 'round'; g.stroke(); };
+  const label = (i, outline) => {
     g.save(); g.rotate((i+.5)*seg); g.textAlign = 'right'; g.textBaseline = 'middle';
-    g.fillStyle = ['#2f2430','#8e3f78','#b93a2b'].includes(fill) ? '#fff' : '#2a1420';
-    g.font = `800 ${n > 14 ? 20 : 30}px ${focus === 'sovin' ? 'Sovin, Neucha' : 'Nunito'}`;
-    const t = items[i] || 'Пока пусто';
-    g.fillText(t.length > 18 ? t.slice(0,17) + '…' : t, 325, 0); g.restore();
+    g.font = `800 ${n > 14 ? 20 : 30}px ${castle ? 'Rubik' : 'Sovin, Neucha'}`;
+    const t = items[i] || 'Пока пусто', short = t.length > 16 ? t.slice(0,15) + '…' : t;
+    if (outline) { g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = outline; g.strokeText(short,R-24,0); }
+    g.fillStyle = !castle && n > 0 && paper[pick(i)] === '#f4c350' ? '#2a1420' : '#fff'; g.fillText(short,R-24,0); g.restore();
+  };
+  const paper = ['#bb3529','#e68a1f','#2e202e','#f4c350'];
+  const pick = i => n % 4 === 1 && i === n-1 ? 1 : i % 4;
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,800,800); g.translate(400,400);
+
+  if (!castle) {
+    g.shadowColor = '#0005'; g.shadowBlur = 16; g.shadowOffsetY = 6; disc(386,'#efdcb4'); g.shadowColor = 'transparent';
+    [[386,'#c9ae7d'],[372,'#fff3d6'],[362,'#c9ae7d']].forEach(([r, col]) => { g.beginPath(); g.arc(0,0,r,0,7); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); });
+    g.save(); g.rotate(wheels[w].rot);
+    for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(0,0); g.arc(0,0,R,i*seg,(i+1)*seg); g.fillStyle = paper[pick(i)]; g.fill(); }
+    g.save(); g.beginPath(); g.arc(0,0,R,0,7); g.clip(); g.lineWidth = 2;
+    g.strokeStyle = '#fff6dc55'; for (let y = -R; y < R; y += 28) { g.beginPath(); g.moveTo(-R,y); g.lineTo(R,y); g.stroke(); }
+    g.strokeStyle = '#ff8f8f88'; g.beginPath(); g.moveTo(-R*.6,-R); g.lineTo(-R*.6,R); g.stroke(); g.restore();
+    for (let i = 0; i < n; i++) label(i);
+    g.restore();
+    disc(112,'#efdcb4'); disc(100,'#c9ae7d');
+    poly([[-44,-396],[44,-396],[0,-308]], '#f3e3bd', '#b99c6a');
+    return;
   }
+
+  const gold = grad(['#fff3a8','#f0b52c','#b9750f','#ffe680'], -370, 370), tick = Math.floor(performance.now()/350);
+  disc(372,'#2a1838');
+  g.save(); g.rotate(wheels[w].rot);
+  for (let i = 0; i < 16; i++) { g.save(); g.rotate(i*Math.PI/8);
+    poly([[-24,-358],[0,-399],[24,-358]], grad(['#fffdf0','#c9b183'], -399, -355), '#6b4a1e'); g.restore(); }
+  const themes = [['#58c46a','#146b34','hex'],['#f0453a','#a30f1d','fire'],['#a765e0','#46207a','hex'],['#3fb6f2','#0f4f99','fire'],['#ff9fcb','#b02c72','hex']];
+  for (let i = 0; i < n; i++) {
+    const [light, dark, kind] = themes[n % 5 === 1 && i === n-1 ? 2 : i % 5];
+    g.save(); g.beginPath(); g.moveTo(0,0); g.arc(0,0,R,i*seg,(i+1)*seg); g.closePath();
+    g.fillStyle = radial(light, dark); g.fill(); g.clip(); g.rotate((i+.5)*seg);
+    if (kind === 'hex') {
+      for (let col = 0; col < 9; col++) for (let row = -7; row <= 7; row++) {
+        const x = col*66, y = row*76 + (col % 2)*38;
+        poly([0,1,2,3,4,5].map(k => [x + 40*Math.cos(k*Math.PI/3), y + 40*Math.sin(k*Math.PI/3)]), '#ffffff14', '#00000040', 5);
+      }
+    } else {
+      const half = Math.min(seg/2, 1.5);
+      for (const [depth, fill] of [[95,'#ff7a1a'],[55,'#ffd23f']]) {
+        const step = 2*half/Math.max(3, Math.round(half*9));
+        for (let a = -half; a < half - .001; a += step) {
+          const p = (r, q) => [r*Math.cos(q), r*Math.sin(q)];
+          g.beginPath(); g.moveTo(...p(R,a));
+          g.quadraticCurveTo(...p(R-depth*.5,a+step*.1), ...p(R-depth,a+step*.7));
+          g.quadraticCurveTo(...p(R-depth*.3,a+step*.55), ...p(R,a+step)); g.fillStyle = fill; g.fill();
+        }
+      }
+    }
+    g.restore();
+    g.beginPath(); g.moveTo(0,0); g.lineTo(R*Math.cos(i*seg), R*Math.sin(i*seg)); g.strokeStyle = '#ffd95a'; g.lineWidth = n > 1 ? 6 : 0; if (n > 1) g.stroke();
+  }
+  for (let i = 0; i < n; i++) label(i, '#5a1410');
+  g.beginPath(); g.arc(0,0,338,0,7); g.lineWidth = 46; g.strokeStyle = gold; g.stroke();
+  for (const r of [315,361]) { g.beginPath(); g.arc(0,0,r,0,7); g.lineWidth = 4; g.strokeStyle = '#7a4a0c'; g.stroke(); }
+  for (let i = 0; i < 32; i++) { const a = i*Math.PI/16, x = 338*Math.cos(a), y = 338*Math.sin(a), lit = (i + tick) % 4 === 0;
+    g.shadowColor = '#fff6a0'; g.shadowBlur = lit ? 28 : 0; disc(11,'#7a4a0c',x,y); disc(9, lit ? '#fffbe0' : '#f2bc3c', x, y); g.shadowBlur = 0; }
   g.restore();
-  for (let i = 0; i < 24; i++) { const a = i*Math.PI/12, r = w === 'sovin' ? 361 : 373;
-    disc(w === 'sovin' ? 6 : 11, w === 'sovin' ? '#3a2815' : (i % 2 ? '#fff6b0' : '#ffd1e0'), r*Math.cos(a), r*Math.sin(a)); }
-  g.beginPath(); g.moveTo(-28,-398); g.lineTo(28,-398); g.lineTo(0,-322); g.closePath();
-  g.fillStyle = '#ffdf5d'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#2a1420'; g.stroke();
+  disc(122,'#7a4a0c'); disc(117,gold);
+  for (let i = 0; i < 12; i++) disc(7,'#8a560e', 105*Math.cos(i*Math.PI/6), 105*Math.sin(i*Math.PI/6));
+  poly([[-48,-398],[48,-398],[0,-306]], '#d92330', '#7a0d16', 8);
+  poly([[-29,-386],[29,-386],[0,-332]], gold, '#7a4a0c', 3);
+}
+setInterval(() => { if (wheels.chopich && !wheels.chopich.busy) draw('chopich'); }, 350);
+
+/* ---------- экран победителя ---------- */
+function fanfare() {
+  if (!soundOn) return;
+  ac = ac || new AudioContext(); ac.resume();
+  [[523,0],[659,.11],[784,.22],[1047,.33],[784,.5],[1047,.62],[1319,.62],[1568,.62]].forEach(([f, d], i) => {
+    const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + d, len = i > 4 ? 1.1 : .22;
+    o.type = 'triangle'; o.frequency.value = f;
+    v.gain.setValueAtTime(.001, t); v.gain.exponentialRampToValueAtTime(.22, t + .02); v.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len);
+  });
+}
+function celebrate(w, last) {
+  document.querySelector('.win')?.remove();
+  const box = el('div', null, 'win'), card = el('div', null, 'winbox');
+  box.setAttribute('role', 'dialog');
+  card.append(ava(w), el('p', `${NAME[w]}, выпало:`), el('h2', last.title), el('p', FMT[last.format]), btn('Ура!', () => box.remove()));
+  for (let i = 0; i < 90; i++) { const bit = el('i');
+    bit.style.cssText = `left:${Math.random()*100}%;background:hsl(${Math.random()*360} 90% 60%);animation-duration:${2+Math.random()*3}s;animation-delay:${Math.random()*1.5}s`; box.append(bit); }
+  box.append(card); box.onclick = e => { if (e.target === box) box.remove(); };
+  document.body.append(box); setTimeout(() => box.remove(), 12000);
+  music.volume = .35; fanfare();
 }
 function animate(w, last) {
   const s = wheels[w], seg = 2*Math.PI / last.items.length, from = s.rot % (2*Math.PI);
@@ -163,7 +210,7 @@ function animate(w, last) {
   s.spin = last.items; s.busy = true;
   const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / dur));
     s.rot = from + delta * (1 - (1-p)**4); draw(w);
-    if (p < 1) requestAnimationFrame(step); else { s.busy = false; s.spin = null; render(); } };
+    if (p < 1) requestAnimationFrame(step); else { s.busy = false; s.spin = null; render(); celebrate(w, last); } };
   requestAnimationFrame(step);
 }
 function spin() {
@@ -281,7 +328,7 @@ function build() {
   for (const w of ME ? [ME, OTHER[ME]] : Object.keys(NAME)) {
     const act = el('article', null, 'act'), title = el('h2'), box = el('div', null, 'wheelbox'), canvas = el('canvas'), hub = ava(w), inf = el('div');
     canvas.width = canvas.height = 800; hub.className = 'hub'; box.append(canvas, hub);
-    act.append(title, box, el('div', null, 'floor'));
+    act.append(title, box);
     const s = wheels[w] = {act, title, canvas, info:inf, rot:-Math.PI/2};
     if (w === ME) { s.button = btn('Крутить колесо', spin); act.append(s.button); }
     act.append(inf); $('#stage').append(act);
