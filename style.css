@@ -89,3 +89,4 @@ body.chopich .hub{border-color:#ffd95a;box-shadow:0 0 0 3px #7a4a0c}
 @keyframes pop{from{transform:scale(.2) rotate(-8deg);opacity:0}}
 @keyframes drop{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.win i{display:none}.winbox{animation:none}}
+#note:not(:empty){position:fixed;left:12px;right:12px;bottom:12px;z-index:15;margin:0;padding:10px 16px;border-radius:14px;background:#fff3dc;color:#2a1420;border:2px solid #a32a40;text-shadow:none!important}

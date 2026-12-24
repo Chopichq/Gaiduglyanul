@@ -363,7 +363,20 @@ function buildSuggest() {
 function buildPanel() {
   const login = el('div', null, 'card row'); login.id = 'login';
   const mail = field('input', 'Почта'), pass = field('input', 'Пароль'); pass.type = 'password';
-  login.append(mail, pass, btn('Войти', () => firebase.auth().signInWithEmailAndPassword(mail.value.trim(), pass.value).catch(fail)));
+  mail.type = 'email'; mail.autocomplete = 'username'; pass.autocomplete = 'current-password';
+  for (const f of [mail, pass]) { f.autocapitalize = 'off'; f.spellcheck = false; f.onkeydown = e => { if (e.key === 'Enter') enter.click(); }; }
+  const msg = el('b'); msg.setAttribute('role', 'status'); msg.style.flexBasis = '100%';
+  const enter = btn('Войти', () => {
+    msg.textContent = 'Входим…';
+    firebase.auth().signInWithEmailAndPassword(mail.value.trim(), pass.value).then(() => { msg.textContent = ''; note = ''; render(); }, e => {
+      const why = {'auth/invalid-credential':'Неверная почта или пароль.', 'auth/wrong-password':'Неверный пароль.',
+        'auth/user-not-found':'Такой почты нет.', 'auth/invalid-email':'Почта написана с ошибкой.',
+        'auth/too-many-requests':'Слишком много попыток, подождите несколько минут.', 'auth/network-request-failed':'Нет связи с Firebase: проверьте интернет или VPN.'};
+      msg.textContent = (why[e.code] || 'Не получилось войти.') + ' (' + (e.code || e.message) + ')';
+    });
+  });
+  const show = btn('Показать пароль', () => pass.type = pass.type === 'password' ? 'text' : 'password');
+  login.append(mail, pass, show, enter, msg);
   const p = el('div'); p.id = 'panel';
   const addCard = el('div', null, 'card'), row = el('div', null, 'row');
   const him = OTHER[ME], cat = field('select', 'Категория');
@@ -378,12 +391,12 @@ function buildPanel() {
     const t = title.value.trim(); if (t) add(`wheels/${him}/${bucket(cat.value)}`, {title:t, cat:cat.value}).then(() => title.value = '');
   }));
   addCard.append(el('h3', 'Задание для: ' + NAME[him]), row);
-  const round = el('div', null, 'card row'), date = field('input', 'Дедлайн'); date.type = 'date';
+  const swapCard = el('div', null, 'card row'), date = field('input', 'Дедлайн'); date.type = 'date';
   date.id = 'date'; date.onchange = () => write('state/deadlines/' + ME, date.value || null);
   const swap = btn('', () => write('state/swap/' + ME, vote(ME) > round() ? round() : round() + 1));
   swap.id = 'swap';
-  round.append(el('b', 'Мой дедлайн'), date, swap);
-  p.append(addCard, round);
+  swapCard.append(el('b', 'Мой дедлайн'), date, swap);
+  p.append(addCard, swapCard);
   $('#stageTab').append(login, p);
 }
 build(); connect();
