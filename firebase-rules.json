@@ -3,44 +3,75 @@
     "wheels": {
       ".read": true,
       "chopich": {
-        ".write": "auth.uid === 'UID_SOVIN'",
-        "$bucket": { "$key": { ".write": "auth.uid === 'UID_CHOPICH' && !data.exists() && newData.exists() && root.child('suggestions').child($key).child('to').val().matches(/^(chopich|both)$/)" } }
+        ".write": "auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2'",
+        "$bucket": {
+          "$key": {
+            ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2' && !data.exists() && newData.exists() && root.child('suggestions').child($key).child('to').val().matches(/^(chopich|both)$/)"
+          }
+        }
       },
       "sovin": {
-        ".write": "auth.uid === 'UID_CHOPICH'",
-        "$bucket": { "$key": { ".write": "auth.uid === 'UID_SOVIN' && !data.exists() && newData.exists() && root.child('suggestions').child($key).child('to').val().matches(/^(sovin|both)$/)" } }
+        ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2'",
+        "$bucket": {
+          "$key": {
+            ".write": "auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2' && !data.exists() && newData.exists() && root.child('suggestions').child($key).child('to').val().matches(/^(sovin|both)$/)"
+          }
+        }
       }
     },
     "state": {
       ".read": true,
-      "deadlines": { "chopich": { ".write": "auth.uid === 'UID_CHOPICH'" }, "sovin": { ".write": "auth.uid === 'UID_SOVIN'" } },
+      "deadlines": {
+        "chopich": {
+          ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2'"
+        },
+        "sovin": {
+          ".write": "auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2'"
+        }
+      },
       "swap": {
         "chopich": {
-          ".write": "auth.uid === 'UID_CHOPICH' && newData.exists()",
+          ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2' && newData.exists()",
           ".validate": "newData.isNumber() && newData.val() >= (newData.parent().child('sovin').exists() ? newData.parent().child('sovin').val() : 0) && newData.val() <= (newData.parent().child('sovin').exists() ? newData.parent().child('sovin').val() : 0) + 1"
         },
         "sovin": {
-          ".write": "auth.uid === 'UID_SOVIN' && newData.exists()",
+          ".write": "auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2' && newData.exists()",
           ".validate": "newData.isNumber() && newData.val() >= (newData.parent().child('chopich').exists() ? newData.parent().child('chopich').val() : 0) && newData.val() <= (newData.parent().child('chopich').exists() ? newData.parent().child('chopich').val() : 0) + 1"
         }
+      },
+      "dismissed": {
+        "chopich": {
+          ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2'"
+        },
+        "sovin": {
+          ".write": "auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2'"
+        }
+      },
+      "timer": {
+        ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2'",
+        ".validate": "newData.hasChildren(['at','seed'])"
       }
-    },
-    "last": {
-      ".read": true,
-      "chopich": { ".write": "auth.uid === 'UID_CHOPICH'" },
-      "sovin": { ".write": "auth.uid === 'UID_SOVIN'" }
     },
     "status": {
       ".read": true,
-      "chopich": { ".write": "auth.uid === 'UID_CHOPICH'" },
-      "sovin": { ".write": "auth.uid === 'UID_SOVIN'" }
+      "chopich": {
+        ".write": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2'"
+      },
+      "sovin": {
+        ".write": "auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2'"
+      }
     },
     "suggestions": {
-      ".read": "auth.uid === 'UID_CHOPICH' || auth.uid === 'UID_SOVIN'",
+      ".read": "auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2' || auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2'",
       "$id": {
-        ".write": "(!data.exists() && newData.exists()) || (data.child('to').val() === 'both' && auth != null) || (auth.uid === 'UID_CHOPICH' && data.child('to').val() === 'chopich') || (auth.uid === 'UID_SOVIN' && data.child('to').val() === 'sovin')",
-        ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && newData.child('to').val().matches(/^(chopich|sovin)$/) && newData.child('format').val().matches(/^(game|film|serial|cartoon|video)$/)"
+        ".write": "(!data.exists() && newData.exists()) || (auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2' && data.child('to').val() === 'chopich') || (auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2' && data.child('to').val() === 'sovin')",
+        ".validate": "newData.hasChildren(['to','format','title','at']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 30)) && newData.child('to').val().matches(/^(chopich|sovin)$/) && newData.child('format').val().matches(/^(game|film|serial|cartoon|video)$/)"
       }
+    },
+    "joint": {
+      ".read": true,
+      ".write": "(auth.uid === '6FCCxccKgiOxaCsMHbyCvbQtlLj2' || auth.uid === 'AM0XPcZwumOQ0bQFQrvYRne8pWH2') && newData.exists()",
+      ".validate": "newData.hasChildren(['round','at']) && newData.child('round').val() === root.child('state/timer/at').val() && newData.child('round').val() <= now + 60000 && (!data.exists() || newData.child('round').val() !== data.child('round').val())"
     }
   }
 }

@@ -43,7 +43,7 @@ const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'bu
 const ava = w => { const i = el('img', null, 'ava'); i.src = `avatar-${w}.jpg?v=8`; i.alt = ''; return i; };
 
 /* ---------- данные: Firebase или локальный режим ---------- */
-const data = {wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
+const data = {joint:{}, wheels:{}, last:{}, status:{}, state:{}, suggestions:{}};
 const LIVE = !!(window.FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 let db, auth, user = null, note = '';
 const UIDS = {chopich:'6FCCxccKgiOxaCsMHbyCvbQtlLj2', sovin:'AM0XPcZwumOQ0bQFQrvYRne8pWH2'};
@@ -64,8 +64,9 @@ function connect() {
   }
   const app = ME ? firebase.initializeApp(FIREBASE_CONFIG, ME) : firebase.initializeApp(FIREBASE_CONFIG);
   db = app.database(); if (ME) auth = app.auth();
-  const listen = k => db.ref(k).on('value', s => { data[k] = s.val() || {}; render(); }, fail);
-  ['wheels','last','status','state'].forEach(listen);
+  const listen = k => db.ref(k).on('value', s => { data[k] = s.val() || {}; loaded[k] = true; render(); }, fail);
+  ['wheels','joint','status','state'].forEach(listen);
+  db.ref('.info/serverTimeOffset').on('value', v => offset = v.val() || 0);
   if (ME) auth.onAuthStateChanged(u => {
     if (u && u.uid !== UIDS[ME]) { note = `${u.email} не подходит: это кабинет, где входит ${NAME[ME]}.`; auth.signOut(); return; }
     user = u; if (u) listen('suggestions'); else db.ref('suggestions').off(); render();
@@ -193,37 +194,93 @@ function fanfare() {
     o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len);
   });
 }
-function celebrate(w, last) {
+function celebrate(results) {
   document.querySelector('.win')?.remove();
-  const box = el('div', null, 'win'), card = el('div', null, 'winbox');
+  const box = el('div', null, 'win'), card = el('div', null, 'winbox'), pair = el('div', null, 'pair');
   box.setAttribute('role', 'dialog');
-  card.append(ava(w), el('p', `${NAME[w]}, выпало:`), el('h2', last.title), el('p', FMT[last.format]), btn('Ура!', () => box.remove()));
+  for (const w of ['chopich','sovin'].filter(k => results[k])) {
+    const col = el('div');
+    col.append(ava(w), el('p', `${NAME[w]}, выпало:`), el('h2', results[w].title), el('p', FMT[results[w].format]));
+    pair.append(col);
+  }
+  card.append(pair, btn('Ура!', () => box.remove()));
   for (let i = 0; i < 90; i++) { const bit = el('i');
     bit.style.cssText = `left:${Math.random()*100}%;background:hsl(${Math.random()*360} 90% 60%);animation-duration:${2+Math.random()*3}s;animation-delay:${Math.random()*1.5}s`; box.append(bit); }
-  box.append(card); box.onclick = e => { if (e.target === box) box.remove(); };
-  document.body.append(box); setTimeout(() => box.remove(), 12000);
+  box.append(card); document.body.append(box); setTimeout(() => box.remove(), 15000);
   music.volume = .35; fanfare();
+}
+
+/* ---------- таймер: по нулю крутятся оба колеса ---------- */
+let offset = 0, seenSpin, savedRound, firedAt;
+const loaded = {};
+const now = () => Date.now() + offset;
+const ready = () => !LIVE || (loaded.wheels && loaded.state && loaded.joint);
+function hash(text) { let h = 2166136261; for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); h ^= h >>> 15; return Math.imul(h, 2246822507) >>> 0; }
+// победитель зависит только от таймера и ключей вариантов, поэтому у всех он одинаковый
+function pick(t, w) {
+  const list_ = entries(w).filter(e => (e[1].added || 0) <= t.at);
+  if (!list_.length) return null;
+  const scores = list_.map(e => hash(t.seed + w + e[0])), index = scores.indexOf(Math.min(...scores)), v = item(list_[index][1]);
+  return {items: list_.map(e => item(e[1]).title), index, title: v.title, format: v.cat || fmtOf(w)};
+}
+function current() {
+  const t = data.state.timer;
+  if (!ready() || !t || t.at > now() || data.joint.round === t.at) return data.joint;
+  const c = {round: t.at, at: t.at};
+  for (const w in NAME) { const r = pick(t, w); if (r) c[w] = r; }
+  return c.chopich || c.sovin ? c : data.joint;
+}
+const result = w => { const j = current(); return j[w] && (data.state.dismissed || {})[w] !== j.round ? j[w] : null; };
+function saveResult() {
+  const c = current();
+  if (!ME || !allowed() || c === data.joint || savedRound === c.round) return;
+  savedRound = c.round;
+  if (LIVE) db.ref('joint').set(c).catch(() => {}); else write('joint', c);
+}
+function showSpin() {
+  const j = current();
+  if (!ready() || !j.round || j.round === seenSpin) return;
+  seenSpin = j.round;
+  const live = Math.abs(now() - j.at) < 30000;
+  if (live) playSpin();
+  for (const w in NAME) {
+    if (!j[w]) continue;
+    if (live) animate(w, j[w]);
+    else wheels[w].rot = -Math.PI/2 - (j[w].index + .5) * 2*Math.PI / j[w].items.length;
+  }
+  if (live) setTimeout(() => celebrate(j), 12200);
+}
+function paintTimer() {
+  const box = $('#timer'), t = data.state.timer;
+  if (!box) return;
+  const left = t ? Math.ceil((t.at - now()) / 1000) : 0;
+  if (!t || left <= 0) { box.replaceChildren(el('p', t ? 'Время пришло!' : 'Таймер ещё не заведён')); return; }
+  const cells = [[Math.floor(left/86400),'дни'], [Math.floor(left/3600)%24,'часы'], [Math.floor(left/60)%60,'минуты'], [left%60,'секунды']]
+    .map(([n, name]) => { const c = el('div'); c.append(el('b', String(n).padStart(2,'0')), el('span', name)); return c; });
+  const row = el('div', null, 'digits'); row.append(...cells);
+  box.replaceChildren(el('p', 'До прокрутки колёс'), row);
+}
+setInterval(() => {
+  paintTimer();
+  const t = data.state.timer;
+  if (t && t.at <= now() && firedAt !== t.at && ready()) { firedAt = t.at; render(); }
+}, 250);
+function toast(text) {
+  document.querySelector('.toast')?.remove();
+  const box = el('div', text, 'toast'); box.setAttribute('role', 'status');
+  document.body.append(box); setTimeout(() => box.remove(), 4000);
 }
 function animate(w, last) {
   const s = wheels[w], seg = 2*Math.PI / last.items.length, from = s.rot % (2*Math.PI);
   const target = -Math.PI/2 - (last.index + .5) * seg;
   const delta = ((target - from) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI) + 2*Math.PI*12;
-  playSpin();
   const dur = 12000, t0 = performance.now();
   s.spin = last.items; s.busy = true;
   const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / dur));
     s.rot = from + delta * (1 - (1-p)**4); draw(w);
-    if (p < 1) requestAnimationFrame(step); else { s.busy = false; s.spin = null; render(); celebrate(w, last); } };
+    if (p < 1) requestAnimationFrame(step); else { s.busy = false; s.spin = null; render(); } };
   requestAnimationFrame(step);
 }
-function spin() {
-  const list_ = entries(ME).map(e => item(e[1])), items = list_.map(v => v.title);
-  if (items.length < 2) { note = 'Для прокрутки нужно минимум два варианта.'; return render(); }
-  const index = Math.floor(Math.random() * items.length);
-  note = '';
-  write('last/' + ME, {items, index, title: items[index], format: list_[index].cat || fmtOf(ME), at: Date.now()});
-}
-
 function list(rows, empty) {
   const ul = el('ul'); rows.forEach(r => ul.append(r));
   if (!rows.length) ul.append(el('li', empty));
@@ -235,7 +292,7 @@ function statusText(w) {
   return (s.type === 'game' ? 'Играет в «' : 'Смотрит «') + s.title + '»';
 }
 function info(w) {
-  const box = wheels[w].info, fmt = fmtOf(w), last = data.last[w];
+  const box = wheels[w].info, fmt = fmtOf(w), last = result(w);
   const card = el('div', null, 'card');
   card.append(el('h3', statusText(w)));
   const task = wheels[w].busy ? 'Колесо крутится…' : last ? `Выпало: «${last.title}» (${FMT[last.format].toLowerCase()})` : 'Задание ещё не выпало';
@@ -246,6 +303,14 @@ function info(w) {
     work.disabled = !last || wheels[w].busy;
     row.append(work, btn('Отдыхаю', () => write('status/' + w, {type:'rest', title:''})));
     card.append(row);
+    if (last && !wheels[w].busy) {
+      const drop = btn('Отменить выпавшее', () => {
+        if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Точно отменить?'; return; }
+        write('state/dismissed/' + w, current().round);
+        write('status/' + w, {type:'rest', title:''});
+      });
+      row.append(drop);
+    }
   }
   const items = el('div', null, 'card');
   items.append(el('h3', `В колесе: ${entries(w).length}`), list(entries(w).map(([key, title]) => {
@@ -270,13 +335,13 @@ function render() {
   $('#stageTab').hidden = tab !== 'stage'; $('#story').hidden = tab !== 'story'; $('#inboxTab').hidden = tab !== 'inbox';
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('on', b.dataset.who === focus));
+  showSpin();
+  paintTimer();
+  saveResult();
   for (const w in NAME) {
-    const s = wheels[w], last = data.last[w];
+    const s = wheels[w];
     s.title.textContent = `${NAME[w]}: колесо ${fmtOf(w) === 'game' ? 'игр' : 'просмотра'}`;
     s.act.classList.toggle('dim', !ME && focus !== w);
-    if (last && last.at !== s.seen) { s.seen = last.at; if (Date.now() - last.at < 12000) animate(w, last); 
-      else s.rot = -Math.PI/2 - (last.index + .5) * 2*Math.PI / last.items.length; }
-    if (s.button) s.button.disabled = s.busy || !allowed();
     draw(w); info(w);
   }
   if (ME) panel();
@@ -297,7 +362,7 @@ function panel() {
     if (v.to === ME || v.to === 'both') {
       const b = bucket(v.format), fits = b === fmtOf(ME);
       const take = next => {
-        const it = {title:v.title, cat:v.format};
+        const it = {title:v.title, cat:v.format, added:now()};
         if (next && fits) it.after = round();
         write(`wheels/${ME}/${b}/${key}`, it).then(() => write('suggestions/' + key, null));
       };
@@ -312,12 +377,12 @@ function panel() {
 function build() {
   document.body.innerHTML = `<div class="valance"></div><div class="curtain l"></div><div class="curtain r"></div>
 <header><h1>Рецензентская рулетка</h1><p id="deadline"></p>
-<a class="tg" href="${TG}" target="_blank" rel="noopener">Канал «Гайдуглянул» в Telegram</a></header>
+<div class="tgrow"><svg class="arr l" viewBox="0 0 90 50" aria-hidden="true"><path d="M3 17H48V4L87 25 48 46V33H3Z"/><g><circle cx="6" cy="17" r="4"/><circle cx="27" cy="17" r="4"/><circle cx="48" cy="5" r="4"/><circle cx="68" cy="15" r="4"/><circle cx="85" cy="25" r="4"/><circle cx="68" cy="35" r="4"/><circle cx="48" cy="45" r="4"/><circle cx="27" cy="33" r="4"/><circle cx="6" cy="33" r="4"/></g></svg><a class="tg" href="${TG}" target="_blank" rel="noopener">Рецензии</a><svg class="arr r" viewBox="0 0 90 50" aria-hidden="true"><path d="M3 17H48V4L87 25 48 46V33H3Z"/><g><circle cx="6" cy="17" r="4"/><circle cx="27" cy="17" r="4"/><circle cx="48" cy="5" r="4"/><circle cx="68" cy="15" r="4"/><circle cx="85" cy="25" r="4"/><circle cx="68" cy="35" r="4"/><circle cx="48" cy="45" r="4"/><circle cx="27" cy="33" r="4"/><circle cx="6" cy="33" r="4"/></g></svg></div></header>
 <main><nav id="tabs"></nav><p id="note" role="status" style="text-align:center"></p>
-<section id="stageTab"><nav id="who"></nav><div class="stage" id="stage"></div></section>
-<section id="inboxTab" class="card" hidden><h3>Предложка от зрителей</h3><p id="inboxLogin">Чтобы увидеть предложку, войдите на вкладке «Сцена».</p><div id="inbox"></div></section>
+<section id="stageTab"><div id="timer"></div><nav id="who"></nav><div class="stage" id="stage"></div></section>
+<section id="inboxTab" class="card" hidden><h3>Предложка от зрителей</h3><p id="inboxLogin">Чтобы увидеть предложку, войдите на вкладке «Колёса».</p><div id="inbox"></div></section>
 <section id="story" class="card story">${STORY[PAGE]}</section></main>`;
-  [['stage','Сцена'], ...(ME ? [['inbox','Предложка']] : []), ['story','Закулисье']].forEach(([id, text]) => {
+  [['stage','Колёса'], ...(ME ? [['inbox','Предложка']] : []), ['story','Закулисье']].forEach(([id, text]) => {
     const b = btn(text, () => { tab = id; render(); }); b.dataset.tab = id; $('#tabs').append(b); });
   const snd = btn('Звук включён', () => { soundOn = !soundOn; music.muted = !soundOn; snd.textContent = soundOn ? 'Звук включён' : 'Звук выключен'; });
   $('#tabs').append(snd);
@@ -333,7 +398,6 @@ function build() {
     canvas.width = canvas.height = 800; hub.className = 'hub'; box.append(canvas, hub);
     act.append(title, box);
     const s = wheels[w] = {act, title, canvas, info:inf, rot:-Math.PI/2};
-    if (w === ME) { s.button = btn('Крутить колесо', spin); act.append(s.button); }
     act.append(inf); $('#stage').append(act);
   }
   if (ME) buildPanel(); else buildSuggest();
@@ -356,8 +420,9 @@ function buildSuggest() {
     if (Date.now() - sentAt < 30000) return msg.textContent = 'Подождите полминуты перед следующим вариантом.';
     add('suggestions', {to:focus, format:format.value, title:t, name:who.value.trim(), at:Date.now()}).then(() => {
       sentAt = Date.now(); title.value = '';
+      toast('Вариант отправлен на рассмотрение добрякам.');
       try { localStorage.setItem('viewerName', who.value.trim()); } catch (e) {}
-      msg.textContent = LIVE ? 'Отправлено. Авторы увидят вариант в кабинете.' : 'Сохранено только в этом браузере: Firebase ещё не настроен.';
+      msg.textContent = LIVE ? '' : 'Сохранено только в этом браузере: Firebase ещё не настроен.';
     }, () => msg.textContent = 'Не отправилось. Попробуйте позже.');
   }));
   const head = el('h3'); head.id = 'sugTitle';
@@ -391,7 +456,7 @@ function buildPanel() {
   };
   cat.id = 'cat';
   row.append(cat, title, btn('Добавить в колесо', () => {
-    const t = title.value.trim(); if (t) add(`wheels/${him}/${bucket(cat.value)}`, {title:t, cat:cat.value}).then(() => title.value = '');
+    const t = title.value.trim(); if (t) add(`wheels/${him}/${bucket(cat.value)}`, {title:t, cat:cat.value, added:now()}).then(() => title.value = '');
   }));
   addCard.append(el('h3', 'Задание для: ' + NAME[him]), row);
   const swapCard = el('div', null, 'card row'), date = field('input', 'Дедлайн'); date.type = 'date';
@@ -400,6 +465,19 @@ function buildPanel() {
   swap.id = 'swap';
   swapCard.append(el('b', 'Мой дедлайн'), date, swap);
   p.append(addCard, swapCard);
+  if (ME === 'chopich') {
+    const card = el('div', null, 'card row'), when = field('input', 'Когда крутить колёса'), msg = el('b');
+    when.type = 'datetime-local';
+    card.append(el('b', 'Таймер колёс'), when,
+      btn('Завести таймер', () => {
+        const at = new Date(when.value).getTime();
+        if (!(at > now())) return msg.textContent = 'Выберите время в будущем.';
+        msg.textContent = 'Таймер заведён.';
+        write('state/timer', {at, seed: Math.random().toString(36).slice(2)});
+      }),
+      btn('Остановить таймер', () => { msg.textContent = ''; write('state/timer', null); }), msg);
+    p.prepend(card);
+  }
   if (LIVE) p.append(btn('Выйти из кабинета', () => auth.signOut()));
   $('#stageTab').append(login, p);
 }
