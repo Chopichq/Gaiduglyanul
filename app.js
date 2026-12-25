@@ -315,7 +315,8 @@ function info(w) {
   const items = el('div', null, 'card');
   items.append(el('h3', `В колесе: ${entries(w).length}`), list(entries(w).map(([key, title]) => {
     const li = el('li', label(item(title)));
-    if (ME && ME !== w && allowed()) li.append(btn('Убрать', () => write(`wheels/${w}/${fmt}/${key}`, null)));
+    if (ME && ME !== w && allowed()) { const x = btn('×', () => write(`wheels/${w}/${fmt}/${key}`, null), 'x');
+      x.title = 'Убрать'; x.setAttribute('aria-label', 'Убрать ' + item(title).title); li.append(x); }
     return li;
   }), 'Вариантов пока нет'));
   if (later(w)) items.append(el('p', `Ждут следующего колеса: ${later(w)}`));
